@@ -1,31 +1,31 @@
 # Message Interface
-add_library(serial-message-intf
+add_library(serial-byte-source-intf
     INTERFACE
 )
 
-target_include_directories(serial-message-intf
+target_include_directories(serial-byte-source-intf
     INTERFACE
     .
 )
 
-target_link_libraries(serial-message-intf
+target_link_libraries(serial-byte-source-intf
     INTERFACE
 )
 
-# serial-message
-add_library(serial-message 
+# serial-byte-source
+add_library(serial-byte-source 
     STATIC
-    serial-message.cpp
+    serial-byte-source.cpp
 )
 
-target_link_libraries(serial-message 
+target_link_libraries(serial-byte-source 
     PUBLIC
     message-intf
     PRIVATE
     arduino-fake-intf
 )
 
-set_target_properties(serial-message
+set_target_properties(serial-byte-source
     PROPERTIES
     LINKER_LANGUAGE CXX
 )

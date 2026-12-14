@@ -1,32 +1,32 @@
 # Message Interface
-add_library(bluetooth-message-intf
+add_library(bluetooth-byte-source-intf
     INTERFACE
 )
 
-target_include_directories(bluetooth-message-intf
+target_include_directories(bluetooth-byte-source-intf
     INTERFACE
     .
 )
 
-target_link_libraries(bluetooth-message-intf
+target_link_libraries(bluetooth-byte-source-intf
     INTERFACE
 )
 
 # serial-message
-add_library(bluetooth-message 
+add_library(bluetooth-byte-source 
     STATIC
-    bluetooth-message.cpp
+    bluetooth-byte-source.cpp
 )
 
-target_link_libraries(bluetooth-message 
+target_link_libraries(bluetooth-byte-source 
     PUBLIC
-    bluetooth-message-intf
+    bluetooth-byte-source-intf
     message-intf
     PRIVATE
     arduino-fake-intf
 )
 
-set_target_properties(bluetooth-message
+set_target_properties(bluetooth-byte-source
     PROPERTIES
     LINKER_LANGUAGE CXX
 )
