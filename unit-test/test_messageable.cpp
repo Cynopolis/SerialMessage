@@ -117,11 +117,10 @@ TEST_CASE("Full parse and callback flow through a Messageable reference",
   LoopbackMessage<64, 8, 2> implementation;
   Messageable &message = implementation;
 
-  REQUIRE(message.RegisterCallback(
-      callback_intf::Callback{128, +[](const uint32_t *data, uint32_t) -> bool {
-        seenFirstArg = static_cast<int32_t>(data[0]);
+  REQUIRE(message.RegisterCallback(callback_intf::Callback{
+      128, +[](const ArgsResult &result) -> void {
+        seenFirstArg = result.count > 0 ? result.args[0] : 0;
         callbackFired = true;
-        return true;
       }}));
 
   implementation.Feed("!128,4096;");
@@ -130,5 +129,5 @@ TEST_CASE("Full parse and callback flow through a Messageable reference",
   REQUIRE(callbackFired);
   REQUIRE(seenFirstArg == 128);
   REQUIRE(message.GetPopulatedArgs() == 2);
-  REQUIRE_FALSE(message.IsNewData()); // auto-cleared by the callback
+  REQUIRE(message.IsNewData()); // dispatch no longer clears the flag
 }

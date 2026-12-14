@@ -8,11 +8,11 @@
 
 #pragma once
 
+#include "callback-dispatcher.h"
 #include "frame-decoder.h"
 #include "message-callback.h"
 #include "messageable.h"
 #include "text-args-codec.h"
-#include <array>
 #include <cstdint>
 
 template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,
@@ -96,16 +96,14 @@ protected:
    */
   virtual uint32_t dataAvailable() = 0;
 
-  /**
-   * @brief Call a registered callback function with the received data
-   */
-  void callCallback();
-
   /** @brief Framing state machine turning the byte stream into frames. */
   FrameDecoder<SERIAL_BUFFER_SIZE> frameDecoder;
 
   /** @brief Payload decoder turning frames into int32 arguments. */
   TextArgsCodec<MAX_ARGS, SERIAL_BUFFER_SIZE> argsCodec;
+
+  /** @brief Dispatch layer routing decoded results to handlers. */
+  CallbackDispatcher<MAX_CALLBACKS> callbackDispatcher;
 
   /** @brief True once a frame has been parsed and not yet consumed. */
   bool newData{false};
@@ -116,12 +114,6 @@ protected:
   const char startMarker = framing::START_MARKER;
   /** @brief Re-export of the frame end marker. */
   const char endMarker = framing::END_MARKER;
-
-  /** @brief Table of callbacks to be called when new data is received. */
-  std::array<callback_intf::Callback, MAX_CALLBACKS> callbacks;
-
-  /** @brief Number of currently registered callbacks. */
-  uint32_t numRegisteredCallbacks{0};
 };
 
 #ifndef MESSAGE_H_

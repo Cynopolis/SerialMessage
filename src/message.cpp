@@ -31,7 +31,9 @@ void Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS>::Update() {
       // TOO_MANY_ARGS frames are dropped: no new-data flag, no dispatch.
       // (The original code wrote out of bounds here; see the refactor plan.)
       this->newData = true;
-      callCallback();
+      ArgsResult result{this->argsCodec.Args(), this->argsCodec.Count(),
+                        this->argsCodec.MessageId()};
+      this->callbackDispatcher.Dispatch(result);
     }
   }
 }
@@ -98,30 +100,5 @@ template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,
           uint32_t MAX_CALLBACKS>
 bool Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS>::RegisterCallback(
     const callback_intf::Callback &callback) {
-  if (numRegisteredCallbacks < MAX_CALLBACKS) {
-    callbacks[numRegisteredCallbacks] = callback;
-    numRegisteredCallbacks++;
-    return true;
-  } else {
-    return false;
-  }
-}
-
-/**
- * @brief Call a registered callback function with the received data
- */
-template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,
-          uint32_t MAX_CALLBACKS>
-void Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS>::callCallback() {
-  for (uint32_t i = 0; i < numRegisteredCallbacks; i++) {
-    if (callbacks[i].messageID ==
-        argsCodec.MessageId()) { // the first arg is the message ID
-      bool dataProcessed = callbacks[i].function(
-          reinterpret_cast<uint32_t *>(argsCodec.Args()), argsCodec.Count());
-      if (dataProcessed) {
-        // If the callback function returns true, we can clear the new data flag
-        this->ClearNewData();
-      }
-    }
-  }
+  return callbackDispatcher.Register(callback);
 }

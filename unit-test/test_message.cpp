@@ -159,28 +159,23 @@ namespace {
 struct CallbackRecorder {
   /** @brief Number of times the handler was invoked. */
   int callCount{0};
-  /** @brief Length reported to the most recent invocation. */
-  uint32_t lastLength{0};
+  /** @brief Argument count reported to the most recent invocation. */
+  uint32_t lastCount{0};
   /** @brief First arg reported to the most recent invocation. */
   int32_t lastFirstArg{0};
-  /** @brief What the handler returns (drives the auto-clear contract). */
-  bool returnValues;
 
   /** @brief The recorder the static handler writes to, or nullptr. */
   static CallbackRecorder *active;
 
   /**
-   * @brief Callback handler that records its arguments
-   * @param data the parsed arguments dispatched to the callback
-   * @param length the number of parsed arguments
-   * @return the configured return value (true = consumer is done)
+   * @brief Callback handler that records the decoded result
+   * @param result the decoded payload dispatched to the callback
    */
-  static bool Handler(const uint32_t *data, uint32_t length) {
+  static void Handler(const ArgsResult &result) {
     CallbackRecorder *recorder = active;
     recorder->callCount++;
-    recorder->lastLength = length;
-    recorder->lastFirstArg = static_cast<int32_t>(data[0]);
-    return recorder->returnValues;
+    recorder->lastCount = result.count;
+    recorder->lastFirstArg = result.count > 0 ? result.args[0] : 0;
   }
 };
 CallbackRecorder *CallbackRecorder::active = nullptr;
@@ -189,7 +184,6 @@ CallbackRecorder *CallbackRecorder::active = nullptr;
 TEST_CASE("Matching callback fires with parsed args", "[callback]") {
   CallbackRecorder recorder;
   CallbackRecorder::active = &recorder;
-  recorder.returnValues = false; // consumer clears manually
 
   DefaultMessage message;
   REQUIRE(message.RegisterCallback(callback_intf::Callback{128, CallbackRecorder::Handler}));
@@ -198,9 +192,9 @@ TEST_CASE("Matching callback fires with parsed args", "[callback]") {
   message.Update();
 
   REQUIRE(recorder.callCount == 1);
-  REQUIRE(recorder.lastLength == 2);
+  REQUIRE(recorder.lastCount == 2);
   REQUIRE(recorder.lastFirstArg == 128);
-  // Handler returned false: the consumer must clear the flag itself.
+  // Dispatch never clears the flag anymore; the consumer owns it.
   REQUIRE(message.IsNewData());
 
   CallbackRecorder::active = nullptr;
@@ -222,24 +216,6 @@ TEST_CASE("Non-matching callback does not fire", "[callback]") {
   CallbackRecorder::active = nullptr;
 }
 
-TEST_CASE("Callback returning true auto-clears the new-data flag",
-          "[callback]") {
-  CallbackRecorder recorder;
-  CallbackRecorder::active = &recorder;
-  recorder.returnValues = true;
-
-  DefaultMessage message;
-  message.RegisterCallback(callback_intf::Callback{1, CallbackRecorder::Handler});
-
-  message.Feed("!1,2;");
-  message.Update();
-
-  REQUIRE(recorder.callCount == 1);
-  REQUIRE_FALSE(message.IsNewData());
-
-  CallbackRecorder::active = nullptr;
-}
-
 TEST_CASE("RegisterCallback fails when the callback table is full",
           "[callback]") {
   LoopbackMessage<64, 8, 1> message; // only room for one callback
@@ -254,7 +230,6 @@ TEST_CASE("Callbacks persist and fire on every matching message",
           "[callback]") {
   CallbackRecorder recorder;
   CallbackRecorder::active = &recorder;
-  recorder.returnValues = false;
 
   DefaultMessage message;
   message.RegisterCallback(callback_intf::Callback{7, CallbackRecorder::Handler});
@@ -277,7 +252,6 @@ TEST_CASE("Callbacks persist and fire on every matching message",
 TEST_CASE("Frame with too many args is dropped", "[parser][codec]") {
   CallbackRecorder recorder;
   CallbackRecorder::active = &recorder;
-  recorder.returnValues = false;
 
   LoopbackMessage<64, 2, 2> message; // capacity for two args
   message.RegisterCallback(

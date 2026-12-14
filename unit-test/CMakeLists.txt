@@ -16,6 +16,7 @@ if(SERIALMESSAGE_BUILD_TESTS)
 
     # Core parser + Messageable tests
     add_executable(serialmessage-tests
+        test_callback_dispatcher.cpp
         test_frame_decoder.cpp
         test_message.cpp
         test_messageable.cpp
