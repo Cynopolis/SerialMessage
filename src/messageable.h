@@ -1,11 +1,23 @@
+/**
+ * @file messageable.h
+ * @brief Type-erased interface for Message objects.
+ *
+ * Messageable lets consumers hold pointers/references to message objects
+ * without knowing (or specifying) the template parameters of the concrete
+ * Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS> class. The templated
+ * Message class implements this interface; code that only needs to call the
+ * common message API can depend on Messageable instead.
+ */
+
 #pragma once
 
-#include "MESSAGE-INTF.h"
+#include "message-callback.h"
 #include <cstdint>
 
-class Messageable
-{
+class Messageable {
 public:
+  virtual ~Messageable() = default;
+
   /**
    * @brief Initialize the Message object
    */
@@ -54,8 +66,8 @@ public:
 
   /**
    * @brief Register a callback function to be called when new data is received
+   * @return true if the callback was registered, false if the callback table
+   * is full
    */
-  virtual void RegisterCallback(const MESSAGE_INTF::Callback &callback) = 0;
-
-private:
+  virtual bool RegisterCallback(const callback_intf::Callback &callback) = 0;
 };

@@ -9,63 +9,64 @@
 #pragma once
 
 #include "message-callback.h"
+#include "messageable.h"
 #include <array>
 #include <cstdint>
 
 template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,
           uint32_t MAX_CALLBACKS>
-class Message {
+class Message : public Messageable {
 public:
   /**
    * @brief Initialize the Message object
    */
-  virtual void Init(uint32_t baudRate) = 0;
+  void Init(uint32_t baudRate) override = 0;
 
   /**
    * @brief Prints the args array to the serial monitor
    */
-  virtual void PrintArgs() = 0;
+  void PrintArgs() override = 0;
 
   /**
    * @brief Update the Message object and parse any data that's available
    */
-  void Update();
+  void Update() override;
 
   /**
    * @brief Returns true if there is new data available
    * @return true if there is new data available
    */
-  bool IsNewData();
+  bool IsNewData() override;
 
   /**
    * @brief Clears the new data flag
    */
-  void ClearNewData();
+  void ClearNewData() override;
 
   /**
    * @brief Return a pointer to the args array
    * @return a pointer to the args array
    */
-  int32_t *GetArgs();
+  int32_t *GetArgs() override;
 
   /**
    * @brief Returns the number of args that have been populated for the current
    * message
    * @return the number of args that have been populated for the current message
    */
-  uint32_t GetMaxArgs();
+  uint32_t GetMaxArgs() override;
 
   /**
    * @brief Returns the number of args that have been populated for the current
    * message
    * @return the number of args that have been populated for the current message
    */
-  uint32_t GetPopulatedArgs();
+  uint32_t GetPopulatedArgs() override;
 
   /**
    * @brief Register a callback function to be called when new data is received
    */
-  bool RegisterCallback(const callback_intf::Callback &callback);
+  bool RegisterCallback(const callback_intf::Callback &callback) override;
 
 protected:
   enum SerialState : uint8_t {

@@ -33,6 +33,9 @@ else()
     # DESKTOP BUILD
     # =========================
 
+    # Fake Arduino headers reused by the hardware-driver builds
+    add_subdirectory(unit-test/arduino-fake)
+
     add_subdirectory(src/hardware-drivers)
 
     # Message Interface
