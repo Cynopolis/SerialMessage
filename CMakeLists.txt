@@ -37,8 +37,9 @@ else()
     # bundled ESP-IDF dev project.
     cmake_minimum_required(VERSION 3.16)
 
-    # Keep in sync with library.properties, library.json, and
-    # idf_component.yml. SameMajorVersion compatibility below mirrors the
+    # Single source of truth is the VERSION file at the repository root;
+    # scripts/sync_version.py (run by the version-sync workflow) keeps the
+    # manifests in sync. SameMajorVersion compatibility below mirrors the
     # hard-break-per-major policy this library follows.
     project(SerialMessage VERSION 2.0.0 LANGUAGES CXX)
 

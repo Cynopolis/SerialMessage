@@ -55,9 +55,11 @@ For `TelnetByteSource`, wire the ESPTelnet input callback to `SetString()` so re
 
 The repository is packaged for three ecosystems:
 
-### Arduino / PlatformIO
+### PlatformIO
 
-`library.properties` (Arduino Library Manager) and `library.json` (PlatformIO registry) are kept in sync at the repository root. In a PlatformIO project:
+`library.json` (PlatformIO registry) is kept in sync at the repository
+root (see the `VERSION` file and `scripts/sync_version.py`). In a
+PlatformIO project:
 
 ```ini
 lib_deps = https://github.com/Cynopolis/SerialMessage.git
