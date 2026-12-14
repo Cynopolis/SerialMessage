@@ -47,4 +47,10 @@ else()
     target_link_libraries(message PUBLIC message-intf)
     set_target_properties(message PROPERTIES LINKER_LANGUAGE CXX)
 
+    # Unit tests
+    if(SERIALMESSAGE_BUILD_TESTS)
+        enable_testing()
+        add_subdirectory(unit-test)
+    endif()
+
 endif()
