@@ -15,127 +15,127 @@ using SmallMessage = LoopbackMessage<8, 4, 2>;   // 8-byte serial buffer
 using DefaultMessage = LoopbackMessage<64, 8, 2>; // same sizes as the IDF example
 
 TEST_CASE("Basic message parsing", "[parser]") {
-  DefaultMessage msg;
-  msg.Init(115200);
+  DefaultMessage message;
+  message.Init(115200);
 
-  msg.Feed("!128,4096,-1;");
-  msg.Update();
+  message.Feed("!128,4096,-1;");
+  message.Update();
 
-  REQUIRE(msg.IsNewData());
-  REQUIRE(msg.GetPopulatedArgs() == 3);
-  REQUIRE(msg.GetMaxArgs() == 8);
-  REQUIRE(msg.GetArgs()[0] == 128);
-  REQUIRE(msg.GetArgs()[1] == 4096);
-  REQUIRE(msg.GetArgs()[2] == -1);
+  REQUIRE(message.IsNewData());
+  REQUIRE(message.GetPopulatedArgs() == 3);
+  REQUIRE(message.GetMaxArgs() == 8);
+  REQUIRE(message.GetArgs()[0] == 128);
+  REQUIRE(message.GetArgs()[1] == 4096);
+  REQUIRE(message.GetArgs()[2] == -1);
 }
 
 TEST_CASE("Bytes before the start marker are ignored", "[parser]") {
-  DefaultMessage msg;
+  DefaultMessage message;
 
-  msg.Feed("garbage!42,7;");
-  msg.Update();
+  message.Feed("garbage!42,7;");
+  message.Update();
 
-  REQUIRE(msg.IsNewData());
-  REQUIRE(msg.GetPopulatedArgs() == 2);
-  REQUIRE(msg.GetArgs()[0] == 42);
-  REQUIRE(msg.GetArgs()[1] == 7);
+  REQUIRE(message.IsNewData());
+  REQUIRE(message.GetPopulatedArgs() == 2);
+  REQUIRE(message.GetArgs()[0] == 42);
+  REQUIRE(message.GetArgs()[1] == 7);
 }
 
 TEST_CASE("Incomplete message is not delivered until the end marker",
           "[parser]") {
-  DefaultMessage msg;
+  DefaultMessage message;
 
   // No end marker yet: nothing to deliver.
-  msg.Feed("!7,");
-  msg.Update();
-  REQUIRE_FALSE(msg.IsNewData());
+  message.Feed("!7,");
+  message.Update();
+  REQUIRE_FALSE(message.IsNewData());
 
   // Feed the rest later (e.g. bytes arriving across reads); the partial
   // payload is retained and the message completes.
-  msg.Feed("2;");
-  msg.Update();
-  REQUIRE(msg.IsNewData());
-  REQUIRE(msg.GetPopulatedArgs() == 2);
-  REQUIRE(msg.GetArgs()[0] == 7);
-  REQUIRE(msg.GetArgs()[1] == 2);
+  message.Feed("2;");
+  message.Update();
+  REQUIRE(message.IsNewData());
+  REQUIRE(message.GetPopulatedArgs() == 2);
+  REQUIRE(message.GetArgs()[0] == 7);
+  REQUIRE(message.GetArgs()[1] == 2);
 }
 
 TEST_CASE("Update with no incoming data is a no-op", "[parser]") {
-  DefaultMessage msg;
+  DefaultMessage message;
 
-  msg.Update();
-  REQUIRE_FALSE(msg.IsNewData());
+  message.Update();
+  REQUIRE_FALSE(message.IsNewData());
 }
 
 TEST_CASE("Two messages in one stream are delivered on separate updates",
           "[parser]") {
-  DefaultMessage msg;
+  DefaultMessage message;
 
-  msg.Feed("!1,2;");
-  msg.Update();
-  REQUIRE(msg.IsNewData());
-  REQUIRE(msg.GetPopulatedArgs() == 2);
-  REQUIRE(msg.GetArgs()[0] == 1);
+  message.Feed("!1,2;");
+  message.Update();
+  REQUIRE(message.IsNewData());
+  REQUIRE(message.GetPopulatedArgs() == 2);
+  REQUIRE(message.GetArgs()[0] == 1);
 
-  msg.ClearNewData();
-  REQUIRE_FALSE(msg.IsNewData());
+  message.ClearNewData();
+  REQUIRE_FALSE(message.IsNewData());
 
-  msg.Feed("!3,4;");
-  msg.Update();
-  REQUIRE(msg.IsNewData());
-  REQUIRE(msg.GetPopulatedArgs() == 2);
-  REQUIRE(msg.GetArgs()[0] == 3);
-  REQUIRE(msg.GetArgs()[1] == 4);
+  message.Feed("!3,4;");
+  message.Update();
+  REQUIRE(message.IsNewData());
+  REQUIRE(message.GetPopulatedArgs() == 2);
+  REQUIRE(message.GetArgs()[0] == 3);
+  REQUIRE(message.GetArgs()[1] == 4);
 }
 
 TEST_CASE("ClearNewData clears the flag", "[parser]") {
-  DefaultMessage msg;
+  DefaultMessage message;
 
-  msg.Feed("!5;");
-  msg.Update();
-  REQUIRE(msg.IsNewData());
+  message.Feed("!5;");
+  message.Update();
+  REQUIRE(message.IsNewData());
 
-  msg.ClearNewData();
-  REQUIRE_FALSE(msg.IsNewData());
+  message.ClearNewData();
+  REQUIRE_FALSE(message.IsNewData());
 }
 
 TEST_CASE("Empty payload delivers zero args", "[parser]") {
-  DefaultMessage msg;
+  DefaultMessage message;
 
-  msg.Feed("!;");
-  msg.Update();
+  message.Feed("!;");
+  message.Update();
 
-  REQUIRE(msg.IsNewData());
-  REQUIRE(msg.GetPopulatedArgs() == 0);
+  REQUIRE(message.IsNewData());
+  REQUIRE(message.GetPopulatedArgs() == 0);
 }
 
 // NOTE: strtok() collapses consecutive commas, so "!,1,2;" yields two args,
 // not three. This is existing behavior the refactor must preserve (or
 // deliberately change).
 TEST_CASE("Consecutive commas are collapsed by strtok", "[parser]") {
-  DefaultMessage msg;
+  DefaultMessage message;
 
-  msg.Feed("!,1,2;");
-  msg.Update();
+  message.Feed("!,1,2;");
+  message.Update();
 
-  REQUIRE(msg.IsNewData());
-  REQUIRE(msg.GetPopulatedArgs() == 2);
-  REQUIRE(msg.GetArgs()[0] == 1);
-  REQUIRE(msg.GetArgs()[1] == 2);
+  REQUIRE(message.IsNewData());
+  REQUIRE(message.GetPopulatedArgs() == 2);
+  REQUIRE(message.GetArgs()[0] == 1);
+  REQUIRE(message.GetArgs()[1] == 2);
 }
 
 TEST_CASE("Payload exactly the size of the buffer is parsed intact",
           "[parser][buffer]") {
   // "1234567" is exactly SERIAL_BUFFER_SIZE (8) bytes including the \0 that
   // the end marker writes.
-  SmallMessage msg;
+  SmallMessage message;
 
-  msg.Feed("!1234567;");
-  msg.Update();
+  message.Feed("!1234567;");
+  message.Update();
 
-  REQUIRE(msg.IsNewData());
-  REQUIRE(msg.GetPopulatedArgs() == 1);
-  REQUIRE(msg.GetArgs()[0] == 1234567);
+  REQUIRE(message.IsNewData());
+  REQUIRE(message.GetPopulatedArgs() == 1);
+  REQUIRE(message.GetArgs()[0] == 1234567);
 }
 
 // Known quirk: an over-long payload does NOT overflow the buffer (the index
@@ -145,116 +145,157 @@ TEST_CASE("Payload exactly the size of the buffer is parsed intact",
 // pins the "it terminates and stays in bounds" contract.
 TEST_CASE("Over-long payload still terminates without overrun",
           "[parser][buffer]") {
-  SmallMessage msg; // 8-byte buffer
+  SmallMessage message; // 8-byte buffer
 
-  msg.Feed("!12345678901234,1;");
-  msg.Update();
+  message.Feed("!12345678901234,1;");
+  message.Update();
 
-  REQUIRE(msg.IsNewData());
-  REQUIRE(msg.GetPopulatedArgs() >= 1);
+  REQUIRE(message.IsNewData());
+  REQUIRE(message.GetPopulatedArgs() >= 1);
 }
 
 namespace {
+/** @brief Records what a dispatched callback observed. */
 struct CallbackRecorder {
+  /** @brief Number of times the handler was invoked. */
   int callCount{0};
+  /** @brief Length reported to the most recent invocation. */
   uint32_t lastLength{0};
+  /** @brief First arg reported to the most recent invocation. */
   int32_t lastFirstArg{0};
-  bool returnValues; // what the handler returns
+  /** @brief What the handler returns (drives the auto-clear contract). */
+  bool returnValues;
 
+  /** @brief The recorder the static handler writes to, or nullptr. */
   static CallbackRecorder *active;
 
-  static bool handler(const uint32_t *data, uint32_t length) {
-    CallbackRecorder *r = active;
-    r->callCount++;
-    r->lastLength = length;
-    r->lastFirstArg = static_cast<int32_t>(data[0]);
-    return r->returnValues;
+  /**
+   * @brief Callback handler that records its arguments
+   * @param data the parsed arguments dispatched to the callback
+   * @param length the number of parsed arguments
+   * @return the configured return value (true = consumer is done)
+   */
+  static bool Handler(const uint32_t *data, uint32_t length) {
+    CallbackRecorder *recorder = active;
+    recorder->callCount++;
+    recorder->lastLength = length;
+    recorder->lastFirstArg = static_cast<int32_t>(data[0]);
+    return recorder->returnValues;
   }
 };
 CallbackRecorder *CallbackRecorder::active = nullptr;
 } // namespace
 
 TEST_CASE("Matching callback fires with parsed args", "[callback]") {
-  CallbackRecorder rec;
-  CallbackRecorder::active = &rec;
-  rec.returnValues = false; // consumer clears manually
+  CallbackRecorder recorder;
+  CallbackRecorder::active = &recorder;
+  recorder.returnValues = false; // consumer clears manually
 
-  DefaultMessage msg;
-  REQUIRE(msg.RegisterCallback(callback_intf::Callback{128, CallbackRecorder::handler}));
+  DefaultMessage message;
+  REQUIRE(message.RegisterCallback(callback_intf::Callback{128, CallbackRecorder::Handler}));
 
-  msg.Feed("!128,4096;");
-  msg.Update();
+  message.Feed("!128,4096;");
+  message.Update();
 
-  REQUIRE(rec.callCount == 1);
-  REQUIRE(rec.lastLength == 2);
-  REQUIRE(rec.lastFirstArg == 128);
+  REQUIRE(recorder.callCount == 1);
+  REQUIRE(recorder.lastLength == 2);
+  REQUIRE(recorder.lastFirstArg == 128);
   // Handler returned false: the consumer must clear the flag itself.
-  REQUIRE(msg.IsNewData());
+  REQUIRE(message.IsNewData());
 
   CallbackRecorder::active = nullptr;
 }
 
 TEST_CASE("Non-matching callback does not fire", "[callback]") {
-  CallbackRecorder rec;
-  CallbackRecorder::active = &rec;
+  CallbackRecorder recorder;
+  CallbackRecorder::active = &recorder;
 
-  DefaultMessage msg;
-  msg.RegisterCallback(callback_intf::Callback{128, CallbackRecorder::handler});
+  DefaultMessage message;
+  message.RegisterCallback(callback_intf::Callback{128, CallbackRecorder::Handler});
 
-  msg.Feed("!999,1;");
-  msg.Update();
+  message.Feed("!999,1;");
+  message.Update();
 
-  REQUIRE(rec.callCount == 0);
-  REQUIRE(msg.IsNewData()); // untouched, consumer clears manually
+  REQUIRE(recorder.callCount == 0);
+  REQUIRE(message.IsNewData()); // untouched, consumer clears manually
 
   CallbackRecorder::active = nullptr;
 }
 
 TEST_CASE("Callback returning true auto-clears the new-data flag",
           "[callback]") {
-  CallbackRecorder rec;
-  CallbackRecorder::active = &rec;
-  rec.returnValues = true;
+  CallbackRecorder recorder;
+  CallbackRecorder::active = &recorder;
+  recorder.returnValues = true;
 
-  DefaultMessage msg;
-  msg.RegisterCallback(callback_intf::Callback{1, CallbackRecorder::handler});
+  DefaultMessage message;
+  message.RegisterCallback(callback_intf::Callback{1, CallbackRecorder::Handler});
 
-  msg.Feed("!1,2;");
-  msg.Update();
+  message.Feed("!1,2;");
+  message.Update();
 
-  REQUIRE(rec.callCount == 1);
-  REQUIRE_FALSE(msg.IsNewData());
+  REQUIRE(recorder.callCount == 1);
+  REQUIRE_FALSE(message.IsNewData());
 
   CallbackRecorder::active = nullptr;
 }
 
 TEST_CASE("RegisterCallback fails when the callback table is full",
           "[callback]") {
-  LoopbackMessage<64, 8, 1> msg; // only room for one callback
+  LoopbackMessage<64, 8, 1> message; // only room for one callback
 
-  REQUIRE(msg.RegisterCallback(
-      callback_intf::Callback{1, CallbackRecorder::handler}));
-  REQUIRE_FALSE(msg.RegisterCallback(
-      callback_intf::Callback{2, CallbackRecorder::handler}));
+  REQUIRE(message.RegisterCallback(
+      callback_intf::Callback{1, CallbackRecorder::Handler}));
+  REQUIRE_FALSE(message.RegisterCallback(
+      callback_intf::Callback{2, CallbackRecorder::Handler}));
 }
 
 TEST_CASE("Callbacks persist and fire on every matching message",
           "[callback]") {
-  CallbackRecorder rec;
-  CallbackRecorder::active = &rec;
-  rec.returnValues = false;
+  CallbackRecorder recorder;
+  CallbackRecorder::active = &recorder;
+  recorder.returnValues = false;
 
-  DefaultMessage msg;
-  msg.RegisterCallback(callback_intf::Callback{7, CallbackRecorder::handler});
+  DefaultMessage message;
+  message.RegisterCallback(callback_intf::Callback{7, CallbackRecorder::Handler});
 
-  msg.Feed("!7;");
-  msg.Update();
-  msg.ClearNewData();
+  message.Feed("!7;");
+  message.Update();
+  message.ClearNewData();
 
-  msg.Feed("!7;");
-  msg.Update();
+  message.Feed("!7;");
+  message.Update();
 
-  REQUIRE(rec.callCount == 2);
+  REQUIRE(recorder.callCount == 2);
+
+  CallbackRecorder::active = nullptr;
+}
+
+// New facade behavior from the phase-2 overflow fix: a frame with more args
+// than MAX_ARGS is dropped (no new-data flag, no dispatch) instead of the
+// original out-of-bounds write.
+TEST_CASE("Frame with too many args is dropped", "[parser][codec]") {
+  CallbackRecorder recorder;
+  CallbackRecorder::active = &recorder;
+  recorder.returnValues = false;
+
+  LoopbackMessage<64, 2, 2> message; // capacity for two args
+  message.RegisterCallback(
+      callback_intf::Callback{5, CallbackRecorder::Handler});
+
+  message.Feed("!5,1,2,3;");
+  message.Update();
+
+  REQUIRE_FALSE(message.IsNewData()); // dropped, not dispatched
+  REQUIRE(recorder.callCount == 0);
+
+  // A subsequent valid frame still parses and dispatches normally.
+  message.Feed("!5,1;");
+  message.Update();
+
+  REQUIRE(message.IsNewData());
+  REQUIRE(message.GetPopulatedArgs() == 2);
+  REQUIRE(recorder.callCount == 1);
 
   CallbackRecorder::active = nullptr;
 }

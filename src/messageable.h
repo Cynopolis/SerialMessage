@@ -16,10 +16,18 @@
 
 class Messageable {
 public:
+  Messageable() = default;
   virtual ~Messageable() = default;
+
+  // Interfaces are referenced through pointers; not copyable or movable.
+  Messageable(const Messageable &) = delete;
+  Messageable &operator=(const Messageable &) = delete;
+  Messageable(Messageable &&) = delete;
+  Messageable &operator=(Messageable &&) = delete;
 
   /**
    * @brief Initialize the Message object
+   * @param baudRate the baud rate of the underlying serial connection
    */
   virtual void Init(uint32_t baudRate) = 0;
 
@@ -66,6 +74,7 @@ public:
 
   /**
    * @brief Register a callback function to be called when new data is received
+   * @param callback the callback to register, with the message ID it handles
    * @return true if the callback was registered, false if the callback table
    * is full
    */

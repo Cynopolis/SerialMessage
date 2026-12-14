@@ -19,6 +19,7 @@ if(SERIALMESSAGE_BUILD_TESTS)
         test_frame_decoder.cpp
         test_message.cpp
         test_messageable.cpp
+        test_text_args_codec.cpp
     )
 
     target_compile_features(serialmessage-tests PRIVATE cxx_std_17)

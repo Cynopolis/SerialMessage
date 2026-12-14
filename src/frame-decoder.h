@@ -6,10 +6,10 @@
  * This is the state machine extracted from Message::readSerial(). It owns
  * the receive buffer and nothing else — no parsing, no dispatch, no knowledge
  * of where the bytes come from. The caller feeds characters one at a time
- * with processByte() and polls frameReady().
+ * with ProcessByte() and polls FrameReady().
  *
  * Byte-source coupling (ByteSource) and the Update()-driven pump come in
- * later refactor phases; for now the facade drives processByte() from its
+ * later refactor phases; for now the facade drives ProcessByte() from its
  * getChar()/dataAvailable() hooks.
  */
 #pragma once
@@ -17,9 +17,9 @@
 #include <cstdint>
 
 namespace framing {
-/** Marker that starts a frame. */
+/** @brief Marker that starts a frame. */
 constexpr char START_MARKER = '!';
-/** Marker that ends a frame. */
+/** @brief Marker that ends a frame. */
 constexpr char END_MARKER = ';';
 } // namespace framing
 
@@ -32,66 +32,85 @@ constexpr char END_MARKER = ';';
 template <uint32_t FRAME_CAPACITY>
 class FrameDecoder {
 public:
+  /** @brief Lifecycle states of the framing state machine. */
   enum class State : uint8_t {
     IDLE,      ///< waiting for the start marker
     RECEIVING, ///< inside a frame, accumulating characters
-    COMPLETE   ///< a full frame is available; ignored until clearFrame()
+    COMPLETE   ///< a full frame is available; ignored until ClearFrame()
   };
 
   FrameDecoder() = default;
+  ~FrameDecoder() = default;
 
-  // Owns a fixed buffer; not copyable.
+  // Owns a fixed buffer; neither copyable nor movable.
   FrameDecoder(const FrameDecoder &) = delete;
   FrameDecoder &operator=(const FrameDecoder &) = delete;
+  FrameDecoder(FrameDecoder &&) = delete;
+  FrameDecoder &operator=(FrameDecoder &&) = delete;
 
   /**
    * @brief Feed one byte into the state machine.
    *
    * While COMPLETE this is a no-op: the facade stops feeding once
-   * frameReady() is true, so leftover stream bytes stay in the source for
+   * FrameReady() is true, so leftover stream bytes stay in the source for
    * the next pump (preserving the old readSerial() guard semantics).
+   *
+   * @param character the next byte from the stream
    */
-  void processByte(char c) {
+  void ProcessByte(char character) {
     if (state == State::RECEIVING) {
-      if (c == framing::END_MARKER) {
-        buffer[ndx] = '\0'; // terminate the frame
-        length = ndx;
-        ndx = 0;
+      if (character == framing::END_MARKER) {
+        buffer[bufferIndex] = '\0'; // terminate the frame
+        frameLength = bufferIndex;
+        bufferIndex = 0;
         state = State::COMPLETE;
       } else {
-        buffer[ndx] = c;
-        ndx++;
+        buffer[bufferIndex] = character;
+        bufferIndex++;
         // Known quirk (pinned by tests): an over-long frame does not grow
         // the buffer. The last slot is overwritten by every excess
         // character until the end marker arrives, silently corrupting the
         // frame. The refactor plan keeps this behavior until it is
         // deliberately fixed.
-        if (ndx >= FRAME_CAPACITY) {
-          ndx = FRAME_CAPACITY - 1;
+        if (bufferIndex >= FRAME_CAPACITY) {
+          bufferIndex = FRAME_CAPACITY - 1;
         }
       }
     } else if (state == State::IDLE) {
-      if (c == framing::START_MARKER) {
+      if (character == framing::START_MARKER) {
         state = State::RECEIVING;
       }
     }
   }
 
-  /** @brief True once a full frame (end marker seen) is available. */
-  bool frameReady() const { return state == State::COMPLETE; }
+  /**
+   * @brief Check whether a full frame is available.
+   * @return true once the end marker has been seen
+   */
+  bool FrameReady() const { return state == State::COMPLETE; }
 
-  /** @brief NUL-terminated frame contents (valid while frameReady()). */
-  const char *frameData() const { return buffer; }
+  /**
+   * @brief Access the completed frame contents.
+   * @return NUL-terminated frame data (valid while FrameReady())
+   */
+  const char *FrameData() const { return buffer; }
 
-  /** @brief Number of characters in the completed frame. */
-  uint32_t frameLength() const { return length; }
+  /**
+   * @brief Measure the completed frame.
+   * @return number of characters in the completed frame
+   */
+  uint32_t FrameLength() const { return frameLength; }
 
   /** @brief Release a completed frame; the decoder returns to IDLE. */
-  void clearFrame() { state = State::IDLE; }
+  void ClearFrame() { state = State::IDLE; }
 
 private:
+  /** @brief Storage for the frame currently being received. */
   char buffer[FRAME_CAPACITY];
-  uint32_t ndx{0};
-  uint32_t length{0};
+  /** @brief Write position within buffer; clamped to FRAME_CAPACITY - 1. */
+  uint32_t bufferIndex{0};
+  /** @brief Length of the most recent completed frame. */
+  uint32_t frameLength{0};
+  /** @brief Current state of the framing state machine. */
   State state{State::IDLE};
 };

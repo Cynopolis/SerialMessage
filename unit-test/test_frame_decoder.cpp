@@ -15,10 +15,15 @@ using TinyDecoder = FrameDecoder<8>;   // max intact frame: 7 chars
 using BigDecoder = FrameDecoder<64>;
 
 namespace {
-template <uint32_t CAP>
-void feed(FrameDecoder<CAP> &decoder, const char *bytes) {
+/**
+ * @brief Feed every character of a string into a decoder
+ * @param decoder the decoder under test
+ * @param bytes the NUL-terminated byte sequence to feed
+ */
+template <uint32_t Capacity>
+void feed(FrameDecoder<Capacity> &decoder, const char *bytes) {
   for (const char *p = bytes; *p != '\0'; ++p) {
-    decoder.processByte(*p);
+    decoder.ProcessByte(*p);
   }
 }
 } // namespace
@@ -28,25 +33,25 @@ TEST_CASE("A complete frame is emitted on the end marker", "[decoder]") {
 
   feed(decoder, "!128,4096;");
 
-  REQUIRE(decoder.frameReady());
-  REQUIRE(std::strcmp(decoder.frameData(), "128,4096") == 0);
-  REQUIRE(decoder.frameLength() == 8);
+  REQUIRE(decoder.FrameReady());
+  REQUIRE(std::strcmp(decoder.FrameData(), "128,4096") == 0);
+  REQUIRE(decoder.FrameLength() == 8);
 }
 
 TEST_CASE("A frame is not ready before the end marker", "[decoder]") {
   BigDecoder decoder;
 
   feed(decoder, "!128,");
-  REQUIRE_FALSE(decoder.frameReady());
+  REQUIRE_FALSE(decoder.FrameReady());
 
-  decoder.processByte('4');
-  decoder.processByte('0');
-  decoder.processByte('9');
-  decoder.processByte('6');
-  REQUIRE_FALSE(decoder.frameReady());
+  decoder.ProcessByte('4');
+  decoder.ProcessByte('0');
+  decoder.ProcessByte('9');
+  decoder.ProcessByte('6');
+  REQUIRE_FALSE(decoder.FrameReady());
 
-  decoder.processByte(';');
-  REQUIRE(decoder.frameReady());
+  decoder.ProcessByte(';');
+  REQUIRE(decoder.FrameReady());
 }
 
 TEST_CASE("Bytes before the start marker are ignored", "[decoder]") {
@@ -54,8 +59,8 @@ TEST_CASE("Bytes before the start marker are ignored", "[decoder]") {
 
   feed(decoder, "garbage!42;");
 
-  REQUIRE(decoder.frameReady());
-  REQUIRE(std::strcmp(decoder.frameData(), "42") == 0);
+  REQUIRE(decoder.FrameReady());
+  REQUIRE(std::strcmp(decoder.FrameData(), "42") == 0);
 }
 
 TEST_CASE("Empty frame delivers a zero-length payload", "[decoder]") {
@@ -63,41 +68,41 @@ TEST_CASE("Empty frame delivers a zero-length payload", "[decoder]") {
 
   feed(decoder, "!;");
 
-  REQUIRE(decoder.frameReady());
-  REQUIRE(decoder.frameLength() == 0);
-  REQUIRE(std::strcmp(decoder.frameData(), "") == 0);
+  REQUIRE(decoder.FrameReady());
+  REQUIRE(decoder.FrameLength() == 0);
+  REQUIRE(std::strcmp(decoder.FrameData(), "") == 0);
 }
 
-TEST_CASE("clearFrame releases the frame and re-arms the decoder",
+TEST_CASE("ClearFrame releases the frame and re-arms the decoder",
           "[decoder]") {
   BigDecoder decoder;
 
   feed(decoder, "!1;");
-  REQUIRE(decoder.frameReady());
+  REQUIRE(decoder.FrameReady());
 
-  decoder.clearFrame();
-  REQUIRE_FALSE(decoder.frameReady());
+  decoder.ClearFrame();
+  REQUIRE_FALSE(decoder.FrameReady());
 
   feed(decoder, "!2;");
-  REQUIRE(decoder.frameReady());
-  REQUIRE(std::strcmp(decoder.frameData(), "2") == 0);
+  REQUIRE(decoder.FrameReady());
+  REQUIRE(std::strcmp(decoder.FrameData(), "2") == 0);
 }
 
-TEST_CASE("processByte is ignored while a frame is ready", "[decoder]") {
+TEST_CASE("ProcessByte is ignored while a frame is ready", "[decoder]") {
   BigDecoder decoder;
 
   feed(decoder, "!1;");
-  REQUIRE(decoder.frameReady());
+  REQUIRE(decoder.FrameReady());
 
-  // Facades must stop feeding on frameReady() and only resume after
-  // clearFrame(); stray bytes in COMPLETE state must not corrupt anything.
+  // Facades must stop feeding on FrameReady() and only resume after
+  // ClearFrame(); stray bytes in COMPLETE state must not corrupt anything.
   feed(decoder, "!ignored;");
-  REQUIRE(decoder.frameReady());
-  REQUIRE(std::strcmp(decoder.frameData(), "1") == 0);
+  REQUIRE(decoder.FrameReady());
+  REQUIRE(std::strcmp(decoder.FrameData(), "1") == 0);
 
-  decoder.clearFrame();
+  decoder.ClearFrame();
   feed(decoder, "!next;");
-  REQUIRE(std::strcmp(decoder.frameData(), "next") == 0);
+  REQUIRE(std::strcmp(decoder.FrameData(), "next") == 0);
 }
 
 TEST_CASE("Frame of exactly capacity-1 characters survives intact",
@@ -106,9 +111,9 @@ TEST_CASE("Frame of exactly capacity-1 characters survives intact",
 
   feed(decoder, "!1234567;");
 
-  REQUIRE(decoder.frameReady());
-  REQUIRE(decoder.frameLength() == 7);
-  REQUIRE(std::strcmp(decoder.frameData(), "1234567") == 0);
+  REQUIRE(decoder.FrameReady());
+  REQUIRE(decoder.FrameLength() == 7);
+  REQUIRE(std::strcmp(decoder.FrameData(), "1234567") == 0);
 }
 
 // Known quirk preserved from readSerial(): over-long frames don't grow the
@@ -119,12 +124,12 @@ TEST_CASE("Over-long frame clamps without overrun", "[decoder][buffer]") {
 
   feed(decoder, "!12345678901234,1;");
 
-  REQUIRE(decoder.frameReady());
-  REQUIRE(decoder.frameLength() <= 7);
+  REQUIRE(decoder.FrameReady());
+  REQUIRE(decoder.FrameLength() <= 7);
   // NUL-terminated and in bounds: strlen matches the reported length.
-  REQUIRE(std::strlen(decoder.frameData()) == decoder.frameLength());
+  REQUIRE(std::strlen(decoder.FrameData()) == decoder.FrameLength());
   // The first seven characters are retained; the excess overwrote the tail.
-  REQUIRE(std::strncmp(decoder.frameData(), "1234567", 7) == 0);
+  REQUIRE(std::strncmp(decoder.FrameData(), "1234567", 7) == 0);
 }
 
 // Known quirk: inside a frame, a second start marker is not special — it is
@@ -135,22 +140,22 @@ TEST_CASE("Start marker inside a frame is appended as data",
 
   feed(decoder, "!1!2;");
 
-  REQUIRE(decoder.frameReady());
-  REQUIRE(std::strcmp(decoder.frameData(), "1!2") == 0);
+  REQUIRE(decoder.FrameReady());
+  REQUIRE(std::strcmp(decoder.FrameData(), "1!2") == 0);
 }
 
 TEST_CASE("Multiple frames decode back-to-back", "[decoder]") {
   BigDecoder decoder;
 
   feed(decoder, "!1,2;!3,4;!5;");
-  REQUIRE(decoder.frameReady());
-  REQUIRE(std::strcmp(decoder.frameData(), "1,2") == 0);
+  REQUIRE(decoder.FrameReady());
+  REQUIRE(std::strcmp(decoder.FrameData(), "1,2") == 0);
 
-  decoder.clearFrame();
+  decoder.ClearFrame();
   feed(decoder, "!3,4;");
-  REQUIRE(std::strcmp(decoder.frameData(), "3,4") == 0);
+  REQUIRE(std::strcmp(decoder.FrameData(), "3,4") == 0);
 
-  decoder.clearFrame();
+  decoder.ClearFrame();
   feed(decoder, "!5;");
-  REQUIRE(std::strcmp(decoder.frameData(), "5") == 0);
+  REQUIRE(std::strcmp(decoder.FrameData(), "5") == 0);
 }
