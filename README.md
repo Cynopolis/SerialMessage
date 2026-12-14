@@ -75,7 +75,7 @@ cmake --build build
 Off an Arduino toolchain the hardware drivers are compiled against the fake Arduino headers in `unit-test/arduino-fake`. After `cmake --install`, consuming projects can use:
 
 ```cmake
-find_package(SerialMessage 1.0 REQUIRED)
+find_package(SerialMessage 2.0 REQUIRED)
 target_link_libraries(app PRIVATE SerialMessage::message-intf)
 ```
 
