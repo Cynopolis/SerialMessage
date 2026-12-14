@@ -1,6 +1,6 @@
 {
-  "name": "SerialMessage",
-  "version": "1.0",
+  "name": "serial-message",
+  "version": "1.0.0",
   "description": "Abstract message parser for serial data.",
   "keywords": [
     "serial",
@@ -10,14 +10,22 @@
     "messaging",
     "arduino"
   ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Cynopolis/SerialMessage.git"
+  },
   "authors": [
     {
-      "name": "Quinton Henthorne"
+      "name": "Quinton Henthorne",
+      "email": "quinn.henthorne@gmail.com",
+      "maintainer": true
     }
   ],
   "license": "MIT",
+  "homepage": "https://github.com/Cynopolis/SerialMessage",
   "frameworks": [
-    "arduino"
+    "arduino",
+    "espidf"
   ],
   "platforms": "*",
   "build": {

@@ -89,7 +89,7 @@ void Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS>::ClearNewData() {
 template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,
           uint32_t MAX_CALLBACKS>
 int32_t *Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS>::GetArgs() {
-  return args;
+  return args.data();
 }
 
 template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,
