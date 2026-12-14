@@ -1,5 +1,5 @@
 name: serial-message
-version: 1.0.0
+version: 2.0.0
 description: >-
   Abstract message parser for serial data. Receives "!128,4096,1;"-style
   messages and parses them into an int32 argument array, with support for
@@ -7,8 +7,8 @@ description: >-
 license: MIT
 url: https://github.com/Cynopolis/SerialMessage
 
-# The core parser (src/message.h, src/message.cpp) is pure C++11 and has no
-# IDF dependencies.
+# The core parser (src/message-parser.h, src/message-parser.cpp) is pure
+# C++11 and has no IDF dependencies.
 #
 # The optional Arduino-based hardware drivers in src/hardware-drivers are
 # only compiled when the application project passes

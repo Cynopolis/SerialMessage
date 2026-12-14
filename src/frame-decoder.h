@@ -3,14 +3,12 @@
  * @brief Framing layer: turns a raw byte stream into complete frames
  * delimited by the start ('!') and end (';') markers.
  *
- * This is the state machine extracted from Message::readSerial(). It owns
+ * This is the state machine extracted from the old monolithic Message
+ * template (phase 1 of the separation-of-concerns refactor). It owns
  * the receive buffer and nothing else — no parsing, no dispatch, no knowledge
  * of where the bytes come from. The caller feeds characters one at a time
- * with ProcessByte() and polls FrameReady().
- *
- * Byte-source coupling (ByteSource) and the Update()-driven pump come in
- * later refactor phases; for now the facade drives ProcessByte() from its
- * getChar()/dataAvailable() hooks.
+ * with ProcessByte() and polls FrameReady(); MessageParser drives it from
+ * its ByteSource.
  */
 #pragma once
 

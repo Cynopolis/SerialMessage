@@ -17,7 +17,7 @@ target_include_directories(message-intf
 )
 
 # -------------------------
-# message (template implementation TU)
+# message-parser (facade implementation TU)
 # -------------------------
 add_library(message-parser STATIC message-parser.cpp)
 
