@@ -19,14 +19,14 @@ target_include_directories(message-intf
 # -------------------------
 # message (template implementation TU)
 # -------------------------
-add_library(message STATIC message.cpp)
+add_library(message-parser STATIC message-parser.cpp)
 
-target_link_libraries(message
+target_link_libraries(message-parser
     PUBLIC
     message-intf
 )
 
-set_target_properties(message
+set_target_properties(message-parser
     PROPERTIES
     LINKER_LANGUAGE CXX
 )

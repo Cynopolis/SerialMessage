@@ -4,7 +4,7 @@
  * Message::readSerial() in phase 1 of the separation-of-concerns refactor.
  *
  * These tests pin the decoder's contract in isolation (bytes in, frames
- * out); the facade-level behavior stays covered by test_message.cpp.
+ * out); the facade-level behavior stays covered by test_message_parser.cpp.
  */
 #include <catch2/catch_test_macros.hpp>
 #include <cstring>

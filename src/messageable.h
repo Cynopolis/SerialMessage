@@ -1,74 +1,61 @@
 /**
  * @file messageable.h
- * @brief Type-erased interface for Message objects.
+ * @brief Type-erased interface for message parsers.
  *
- * Messageable lets consumers hold pointers/references to message objects
+ * Messageable lets consumers hold pointers/references to parser objects
  * without knowing (or specifying) the template parameters of the concrete
- * Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS> class. The templated
- * Message class implements this interface; code that only needs to call the
- * common message API can depend on Messageable instead.
+ * MessageParser<FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS> class. Code that
+ * only needs to pump and dispatch can depend on Messageable instead.
  */
-
 #pragma once
 
 #include "message-callback.h"
 #include <cstdint>
+
+/** @brief What a single Update() pump produced. */
+enum class ParseResult : uint8_t {
+  NO_DATA,        ///< no complete frame arrived this pump
+  OK,             ///< a frame decoded to one or more arguments
+  EMPTY_PAYLOAD,  ///< a frame decoded to zero arguments
+  TOO_MANY_ARGS   ///< a frame exceeded the argument capacity and was dropped
+};
 
 class Messageable {
 public:
   Messageable() = default;
   virtual ~Messageable() = default;
 
-  // Interfaces are referenced through pointers; not copyable or movable.
+  // Parsers are referenced through pointers; not copyable or movable.
   Messageable(const Messageable &) = delete;
   Messageable &operator=(const Messageable &) = delete;
   Messageable(Messageable &&) = delete;
   Messageable &operator=(Messageable &&) = delete;
 
   /**
-   * @brief Initialize the Message object
-   * @param baudRate the baud rate of the underlying serial connection
+   * @brief Pump the byte source and parse any frame that completed
+   * @return what this pump produced
    */
-  virtual void Init(uint32_t baudRate) = 0;
+  virtual ParseResult Update() = 0;
 
   /**
-   * @brief Prints the args array to the serial monitor
-   */
-  virtual void PrintArgs() = 0;
-
-  /**
-   * @brief Update the Message object and parse any data that's available
-   */
-  virtual void Update() = 0;
-
-  /**
-   * @brief Returns true if there is new data available
-   * @return true if there is new data available
-   */
-  virtual bool IsNewData() = 0;
-
-  /**
-   * @brief Clears the new data flag
-   */
-  virtual void ClearNewData() = 0;
-
-  /**
-   * @brief Return a pointer to the args array
+   * @brief Return a pointer to the args array of the most recent frame
+   *
+   * Text-payload specific: a protobuf-backed parser will not have an
+   * int32 args array. Valid until the next successful Update().
    * @return a pointer to the args array
    */
   virtual int32_t *GetArgs() = 0;
 
   /**
-   * @brief Returns the number of args that have been populated for the current
-   * message
-   * @return the number of args that have been populated for the current message
+   * @brief Returns the capacity of the args array
+   * @return the maximum number of args the parser can hold
    */
   virtual uint32_t GetMaxArgs() = 0;
 
   /**
-   * @brief Returns the number of args that have been populated for the current
+   * @brief Returns the number of args populated by the most recent frame
+   * @return the number of args that have been populated for the current
    * message
-   * @return the number of args that have been populated for the current message
    */
   virtual uint32_t GetPopulatedArgs() = 0;
 

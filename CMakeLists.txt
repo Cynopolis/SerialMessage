@@ -43,9 +43,9 @@ else()
     target_include_directories(message-intf INTERFACE src)
 
     # Message implementation
-    add_library(message STATIC src/message.cpp)
-    target_link_libraries(message PUBLIC message-intf)
-    set_target_properties(message PROPERTIES LINKER_LANGUAGE CXX)
+    add_library(message-parser STATIC src/message-parser.cpp)
+    target_link_libraries(message-parser PUBLIC message-intf)
+    set_target_properties(message-parser PROPERTIES LINKER_LANGUAGE CXX)
 
     # Unit tests
     if(SERIALMESSAGE_BUILD_TESTS)

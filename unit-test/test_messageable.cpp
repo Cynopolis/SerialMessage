@@ -1,7 +1,7 @@
 /**
  * @file test_messageable.cpp
  * @brief Tests for the Messageable type-erased interface: it must be usable
- * as the container/base type so consumers never name the Message<...>
+ * as the container/base type so consumers never name the MessageParser<...>
  * template parameters.
  *
  * The heap is banned project-wide (STANDARDS.md), so these tests exercise
@@ -14,44 +14,31 @@
 #include <array>
 #include <type_traits>
 
-#include "loopback_message.h"
+#include "loopback_byte_source.h"
+#include "message-parser.h"
 #include "messageable.h"
 
 namespace {
 /**
- * @brief A hand-written Messageable implementation that is NOT a Message<...>.
- * Consumers must be able to mix it with templated messages.
+ * @brief A hand-written Messageable implementation that is NOT a
+ * MessageParser. Consumers must be able to mix it with templated parsers.
  */
 class HandwrittenMessageable : public Messageable {
 public:
-  /**
-   * @brief Initialize the Message object (no-op)
-   * @param baudRate ignored
-   */
-  void Init(uint32_t) override {}
-  /** @brief Prints the args array (not needed by tests) */
-  void PrintArgs() override {}
-  /** @brief Update the Message object (not needed by tests) */
-  void Update() override {}
-  /**
-   * @brief Returns true if there is new data available
-   * @return true if SetNewData() has been called and not yet cleared
-   */
-  bool IsNewData() override { return newData; }
-  /** @brief Clears the new data flag */
-  void ClearNewData() override { newData = false; }
+  /** @brief Update the parser (always reports no data for this fake) */
+  ParseResult Update() override { return ParseResult::NO_DATA; }
   /**
    * @brief Return a pointer to the args array
    * @return a pointer to the args array
    */
   int32_t *GetArgs() override { return args.data(); }
   /**
-   * @brief Returns the number of args that have been populated
+   * @brief Returns the capacity of the args array
    * @return the fixed capacity of this fake (4)
    */
   uint32_t GetMaxArgs() override { return 4; }
   /**
-   * @brief Returns the number of args that have been populated
+   * @brief Returns the number of args populated by the most recent frame
    * @return always 1 for this fake
    */
   uint32_t GetPopulatedArgs() override { return 1; }
@@ -69,20 +56,18 @@ public:
    * @param value the argument value
    */
   void SetArgs(int32_t value) { args[0] = value; }
-  /** @brief Mark new data as available. */
-  void SetNewData() { newData = true; }
 
 private:
   /** @brief Storage for the single reported argument. */
   std::array<int32_t, 4> args{};
-  /** @brief True once SetNewData() has been called and not cleared. */
-  bool newData{false};
 };
 } // namespace
 
-TEST_CASE("Message is-a Messageable", "[messageable]") {
-  STATIC_REQUIRE(std::is_base_of<Messageable, Message<64, 8, 2>>::value);
-  STATIC_REQUIRE(std::is_convertible<Message<64, 8, 2> *, Messageable *>::value);
+TEST_CASE("MessageParser is-a Messageable", "[messageable]") {
+  STATIC_REQUIRE(
+      std::is_base_of<Messageable, MessageParser<64, 8, 2>>::value);
+  STATIC_REQUIRE(std::is_convertible<MessageParser<64, 8, 2> *,
+                                     Messageable *>::value);
 }
 
 // Consumers hold Messageable pointers to polymorphic objects, so deleting
@@ -93,18 +78,19 @@ TEST_CASE("Messageable has a virtual destructor", "[messageable]") {
 }
 
 TEST_CASE("Messageable works as a container type", "[messageable]") {
-  LoopbackMessage<64, 8, 2> templated;
+  LoopbackByteSource source;
+  MessageParser<64, 8, 2> templated(source);
   HandwrittenMessageable handwritten;
 
   // Stack-allocated container of base pointers: no template parameters, no
   // heap.
-  Messageable *messages[] = {&templated, &handwritten};
+  Messageable *parsers[] = {&templated, &handwritten};
 
   // Virtual dispatch through the base pointers.
-  messages[0]->Init(115200);
-  messages[1]->Init(0);
-  REQUIRE(messages[0]->GetMaxArgs() == 8);
-  REQUIRE(messages[1]->GetMaxArgs() == 4);
+  REQUIRE(parsers[0]->GetMaxArgs() == 8);
+  REQUIRE(parsers[1]->GetMaxArgs() == 4);
+  REQUIRE(parsers[0]->Update() == ParseResult::NO_DATA);
+  REQUIRE(parsers[1]->Update() == ParseResult::NO_DATA);
 }
 
 TEST_CASE("Full parse and callback flow through a Messageable reference",
@@ -114,20 +100,20 @@ TEST_CASE("Full parse and callback flow through a Messageable reference",
   callbackFired = false;
   seenFirstArg = 0;
 
-  LoopbackMessage<64, 8, 2> implementation;
-  Messageable &message = implementation;
+  LoopbackByteSource source;
+  MessageParser<64, 8, 2> implementation(source);
+  Messageable &parser = implementation;
 
-  REQUIRE(message.RegisterCallback(callback_intf::Callback{
+  REQUIRE(parser.RegisterCallback(callback_intf::Callback{
       128, +[](const ArgsResult &result) -> void {
         seenFirstArg = result.count > 0 ? result.args[0] : 0;
         callbackFired = true;
       }}));
 
-  implementation.Feed("!128,4096;");
-  message.Update();
+  source.Feed("!128,4096;");
+  REQUIRE(parser.Update() == ParseResult::OK);
 
   REQUIRE(callbackFired);
   REQUIRE(seenFirstArg == 128);
-  REQUIRE(message.GetPopulatedArgs() == 2);
-  REQUIRE(message.IsNewData()); // dispatch no longer clears the flag
+  REQUIRE(parser.GetPopulatedArgs() == 2);
 }

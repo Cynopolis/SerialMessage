@@ -1,6 +1,6 @@
 # Welcome!
 
-The point of this library is to allow anyone to recieve and parse numerical data over a serial message. 
+The point of this library is to allow anyone to receive and parse numerical data over a serial message.
 
 The format of an acceptable message is:
 `!aaa...,bbb...,c...,...;`
@@ -10,18 +10,46 @@ All arguments in the message must be an integer and can be no bigger than a 32-b
 
 All messages must also begin with an `!` and end with an `;`.
 
-Setting up a Message object is easy and all message objects are more or less interchangeable. (There are some caveats to this especially regarding TelnetMessage and its complexity)
+## Usage
 
-Simply create a message object like the SerialMessage one below:
+A parser is composed at compile time from a byte source (the transport) and the parsing layers. Hardware adapters implement the `ByteSource` interface: `SerialByteSource`, `BluetoothByteSource`, `UsbByteSource`, and `TelnetByteSource`.
 
-`SerialMessage<100, 5> message(&Serial);`
+```cpp
+#include "message-parser.h"
+#include "serial-byte-source.h" // or your transport's adapter
 
-Also be sure to call the Init() function for the corresponding Message object. This is **required** in order for the message object to function.
+SerialByteSource serialSource(&Serial);
+MessageParser<100, 5, 2> parser(serialSource); // <FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS>
 
-For the `TelnetMessage` object you will need to provide a callback function. it is strongly reocmmended that you use this one:
-`[](String data){wifiMessage.SetString(data.c_str());}`
+void setup() {
+  serialSource.Init(115200);
+}
 
-All message objects take in a `<MAX_BUFFER_SIZE, MAX_NUMBER_OF_ARGUMENTS>` as part of their definition. This allows you to choose how much memory you want to statically allocate to one of these objects at compile time. If you know that you are going to be sending huge messages with lots of arguments then you should increase the buffer size and number of arguments to something large. If either of these values are too small, then the values that the message object will recieve will be truncated and could result in invalid messages.
+void loop() {
+  ParseResult result = parser.Update();
+  if (result == ParseResult::OK) {
+    // parser.GetArgs()[i] for i in [0, parser.GetPopulatedArgs())
+  }
+  // Other results: NO_DATA (nothing arrived), EMPTY_PAYLOAD ("!;"),
+  // TOO_MANY_ARGS (frame exceeded MAX_ARGS and was dropped).
+}
+```
+
+Instead of polling, register callbacks keyed by message ID (the first argument):
+
+```cpp
+parser.RegisterCallback({128, [](const ArgsResult &result) {
+  // result.args / result.count / result.messageId
+}});
+```
+
+Handlers are `std::function`, so they can capture state. Note the project bans the heap: keep captures small so they stay within the standard library's inline storage.
+
+The template parameters choose how much memory is statically allocated to one parser at compile time: `FRAME_CAPACITY` (frame buffer; the longest intact frame is one character less), `MAX_ARGS` (argument count), and `MAX_CALLBACKS` (dispatch table size). If either of the first two is too small, received values are truncated or the frame is dropped with `ParseResult::TOO_MANY_ARGS`.
+
+Code that only needs to pump and dispatch can hold `Messageable` pointers or references instead of naming the template parameters; the concrete `MessageParser` is only needed for construction.
+
+For `TelnetByteSource`, wire the ESPTelnet input callback to `SetString()` so received text is staged for the parser's `Update()` pump; see the header for details.
 
 ## Packaging
 

@@ -2,52 +2,61 @@
  * Minimal ESP-IDF demo for the SerialMessage core parser.
  *
  * The core parser is pure C++ and needs no hardware, so this demo feeds a
- * message through it directly. The Arduino-based drivers in
- * src/hardware-drivers are not used here (see the project CMakeLists.txt for
- * how to enable them).
+ * message through it directly. The hardware ByteSource adapters in
+ * src/hardware-drivers are not used here (see the project CMakeLists.txt
+ * for how to enable them).
  */
 #include <cinttypes>
+#include <cstdint>
 #include <cstdio>
 
-#include "message.h"
+#include "byte-source.h"
+#include "message-parser.h"
 
-// A trivial in-memory "serial" source that implements the Message interface.
-class LoopbackMessage : public Message<64, 8, 0> {
+// A trivial in-memory "serial" source that implements the ByteSource interface.
+class LoopbackByteSource : public ByteSource {
 public:
-  void Init(uint32_t baudRate) override { (void)baudRate; }
-
-  void PrintArgs() override {
-    for (uint32_t i = 0; i < GetPopulatedArgs(); i++) {
-      std::printf("%" PRId32 "%s", GetArgs()[i],
-                  (i + 1 < GetPopulatedArgs()) ? ", " : "\n");
-    }
-  }
-
+  /**
+   * @brief Make the next bytes served by read() come from this string
+   * @param data the bytes to serve to the parser
+   */
   void Feed(const char *data) {
     input = data;
     index = 0;
   }
 
+  /**
+   * @brief Check whether fed characters remain
+   * @return true while unread characters remain in the string
+   */
+  bool available() override { return input[index] != '\0'; }
+
+  /**
+   * @brief Read the next fed character
+   * @return the next character of the fed string
+   */
+  char read() override { return input[index++]; }
+
 private:
-  char getChar() override { return input[index++]; }
-
-  uint32_t dataAvailable() override { return input[index] != '\0'; }
-
+  /** @brief The string currently being served to the parser. */
   const char *input{""};
+  /** @brief Read position within the fed string. */
   uint32_t index{0};
 };
 
 extern "C" void app_main(void) {
-  LoopbackMessage message;
-  message.Init(115200);
+  LoopbackByteSource source;
+  MessageParser<64, 8, 0> parser(source);
 
-  message.Feed("!128,4096,-1;");
-  message.Update();
+  source.Feed("!128,4096,-1;");
+  ParseResult result = parser.Update();
 
-  if (message.IsNewData()) {
-    std::printf("received %" PRIu32 " args: ", message.GetPopulatedArgs());
-    message.PrintArgs();
-    message.ClearNewData();
+  if (result == ParseResult::OK) {
+    std::printf("received %" PRIu32 " args: ", parser.GetPopulatedArgs());
+    for (uint32_t i = 0; i < parser.GetPopulatedArgs(); i++) {
+      std::printf("%" PRId32 "%s", parser.GetArgs()[i],
+                  (i + 1 < parser.GetPopulatedArgs()) ? ", " : "\n");
+    }
   } else {
     std::printf("no message received\n");
   }
