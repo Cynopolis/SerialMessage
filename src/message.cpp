@@ -8,43 +8,6 @@
 
 template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,
           uint32_t MAX_CALLBACKS>
-void Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS>::readSerial() {
-  char c;
-
-  // read the incoming serial data:
-  while (this->dataAvailable() > 0 &&
-         this->state != SerialState::DATA_RECIEVED) {
-    // get the neext character in the serial buffer
-    c = this->getChar();
-    // only execute this if the startMarker has been received
-    // if the incoming character is the endMarker clean up and set the flags
-    if (this->state == SerialState::RECIEVE_IN_PROGRESS) {
-      if (c == endMarker) {
-        data[ndx] = '\0'; // terminate the string
-        ndx = 0;
-        this->state = SerialState::DATA_RECIEVED;
-      }
-      // if the incoming character is not the endMarker
-      else {
-        // add it to the data array
-        data[ndx] = c;
-        ndx++; // increment the data array index
-        // if the index is greater than the maximum data array size,
-        // keep overwriting the last element until the endMarker is received.
-        if (ndx >= SERIAL_BUFFER_SIZE) {
-          ndx = SERIAL_BUFFER_SIZE - 1;
-        }
-      }
-    }
-    // if the incoming character is the startMarker, set the recvInProgress flag
-    else if (c == startMarker) {
-      this->state = SerialState::RECIEVE_IN_PROGRESS;
-    }
-  }
-}
-
-template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,
-          uint32_t MAX_CALLBACKS>
 void Message<SERIAL_BUFFER_SIZE, MAX_ARGS,
              MAX_CALLBACKS>::parseData() { // split the data into its parts
   this->populatedArgs = 0;                 // reset the populated args counter
@@ -63,13 +26,24 @@ void Message<SERIAL_BUFFER_SIZE, MAX_ARGS,
 template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,
           uint32_t MAX_CALLBACKS>
 void Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS>::Update() {
-  readSerial();
-  if (this->state == SerialState::DATA_RECIEVED) {
-    strcpy(temp_data, data);
+  // Pump the byte source into the frame decoder until a frame completes or
+  // the source drains. Bytes after a completed frame stay in the source for
+  // the next Update().
+  if (!this->frameDecoder.frameReady()) {
+    while (this->dataAvailable() > 0) {
+      this->frameDecoder.processByte(this->getChar());
+      if (this->frameDecoder.frameReady()) {
+        break;
+      }
+    }
+  }
+  if (this->frameDecoder.frameReady()) {
+    strcpy(temp_data, this->frameDecoder.frameData());
     // this temporary copy is necessary to protect the original data
     //   because strtok() used in parseData() replaces the commas with \0
     parseData();
-    this->state = SerialState::NEW_DATA;
+    this->newData = true;
+    this->frameDecoder.clearFrame();
     callCallback();
   }
 }
@@ -77,13 +51,13 @@ void Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS>::Update() {
 template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,
           uint32_t MAX_CALLBACKS>
 bool Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS>::IsNewData() {
-  return this->state == SerialState::NEW_DATA;
+  return this->newData;
 }
 
 template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,
           uint32_t MAX_CALLBACKS>
 void Message<SERIAL_BUFFER_SIZE, MAX_ARGS, MAX_CALLBACKS>::ClearNewData() {
-  this->state = SerialState::IDLE;
+  this->newData = false;
 }
 
 template <uint32_t SERIAL_BUFFER_SIZE, uint32_t MAX_ARGS,

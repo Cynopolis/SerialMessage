@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "frame-decoder.h"
 #include "message-callback.h"
 #include "messageable.h"
 #include <array>
@@ -69,12 +70,6 @@ public:
   bool RegisterCallback(const callback_intf::Callback &callback) override;
 
 protected:
-  enum SerialState : uint8_t {
-    IDLE,
-    NEW_DATA,
-    DATA_RECIEVED,
-    RECIEVE_IN_PROGRESS
-  };
   Message() = default;
   /**
    * @brief reads the serial data and stores it in the data array
@@ -89,12 +84,6 @@ protected:
   virtual uint32_t dataAvailable() = 0;
 
   /**
-   * @brief Takes in any available serial data and reads it into the buffer if
-   * our start character is hit. Also marks what state the Message object is in
-   */
-  void readSerial();
-
-  /**
    * @brief Parses the received data and populates the args array
    */
   void parseData();
@@ -104,16 +93,17 @@ protected:
    */
   void callCallback();
 
-  SerialState state{IDLE};
-  char data[SERIAL_BUFFER_SIZE]; // an array to store the received data
+  FrameDecoder<SERIAL_BUFFER_SIZE> frameDecoder; // framing state machine
+  bool newData{false}; // a frame has been parsed and not yet consumed
   char
       temp_data[SERIAL_BUFFER_SIZE]; // an array that will be used with strtok()
-  uint32_t ndx{0};
   uint32_t populatedArgs{
       0}; // the number of args that have been populated for the current message
   std::array<int32_t, MAX_ARGS> args;
-  const char startMarker = '!';
-  const char endMarker = ';';
+  // Re-exported for drivers that use the markers directly (e.g. Telnet's
+  // endMarker-as-sentinel); the framing layer owns the definitions.
+  const char startMarker = framing::START_MARKER;
+  const char endMarker = framing::END_MARKER;
 
   std::array<callback_intf::Callback, MAX_CALLBACKS>
       callbacks; // array of callbacks to be called when new data is received
