@@ -10,8 +10,8 @@ cmake_minimum_required(VERSION 3.16)
 #
 # To also compile the Arduino-based hardware drivers, run
 #   idf.py -DSERIALMESSAGE_BUILD_HARDWARE_DRIVERS=ON build
-# after adding espressif/arduino-esp32 (and an esp-telnet component) to this
-# project's main/idf_component.yml.
+# after adding espressif/arduino-esp32 to this project's
+# main/idf_component.yml.
 
 set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../..")
 

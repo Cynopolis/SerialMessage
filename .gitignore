@@ -1,4 +1,7 @@
 build/
 .cache/
+.vscode/
 sdkconfig
 sdkconfig.old
+compile_commands.json
+.cache/clangd/

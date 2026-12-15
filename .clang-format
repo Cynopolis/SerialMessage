@@ -1,0 +1,15 @@
+BasedOnStyle: LLVM
+# Leave doxygen comments alone: clang-format would otherwise re-normalize the
+# continuation-star alignment (scripts/format_doc_comments.py owns that style).
+CommentPragmas: '@brief|@param|@return|@file|@pre|@tparam|@note'
+# Braces on their own line (Allman style), e.g.
+#   bool Register(...) override
+#   {
+#     ...
+#   }
+BreakBeforeBraces: Allman
+# Always put the declaration on a new line after the template header, e.g.
+#   template <uint32_t FRAME_CAPACITY>
+#   class FrameDecoder {
+AlwaysBreakTemplateDeclarations: Yes
+ColumnLimit: 100

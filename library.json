@@ -1,11 +1,10 @@
 {
   "name": "serial-message",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Abstract message parser for serial data.",
   "keywords": [
     "serial",
     "bluetooth",
-    "telnet",
     "usb",
     "messaging",
     "arduino"
@@ -30,6 +29,10 @@
   "platforms": "*",
   "build": {
     "srcDir": "src",
-    "includeDir": "src"
+    "includeDir": "src",
+    "srcFilter": [
+      "+<*>",
+      "-<hardware-drivers/>"
+    ]
   }
 }
