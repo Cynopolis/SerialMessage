@@ -49,7 +49,7 @@ The template parameters choose how much memory is statically allocated to one pa
 
 Code that only needs to pump and dispatch can hold `Messageable` pointers or references instead of naming the template parameters; the concrete `MessageParser` is only needed for construction.
 
-For `TelnetByteSource`, wire the ESPTelnet input callback to `SetString()` so received text is staged for the parser's `Update()` pump; see the header for details.
+For `TelnetByteSource`, wire the ESPTelnet input callback to `SetString()` so received text is staged for the parser's `Update()` pump. `SetString()` copies the text into an internal staging buffer (default 256 bytes; `TelnetByteSource<STAGE_CAPACITY>` raises the limit), so the caller's storage need not outlive the call. See the header for details.
 
 ## Packaging
 

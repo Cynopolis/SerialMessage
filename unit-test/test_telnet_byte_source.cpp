@@ -2,11 +2,8 @@
  * @file test_telnet_byte_source.cpp
  * @brief Tests for the TelnetByteSource staging semantics.
  *
- * Review issue 3 (deliberately left unfixed): SetString() stores the caller's
- * bare pointer, so staged bytes do not survive the caller's buffer (ESPTelnet
- * hands its std::string by value, making the natural wiring dangle after the
- * callback returns). The intended contract is that SetString() snapshots the
- * text. This test fails until the staging copies.
+ * SetString() snapshots the text: ESPTelnet hands its input std::string by
+ * value, so the staged bytes must survive the callback returning.
  */
 #include <catch2/catch_test_macros.hpp>
 #include <string>
@@ -21,7 +18,7 @@ void ESPTelnet::onInputReceived(void (*callback)(std::string data)) {
 }
 
 TEST_CASE("Staged text is a snapshot, immune to later mutation of the source",
-          "[telnet]") {
+          "[telnet][driver]") {
   TelnetByteSource source(nullptr);
 
   std::string staged = "!7,2;";

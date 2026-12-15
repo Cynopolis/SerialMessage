@@ -34,7 +34,8 @@ public:
   enum class State : uint8_t {
     IDLE,      ///< waiting for the start marker
     RECEIVING, ///< inside a frame, accumulating characters
-    COMPLETE   ///< a full frame is available; ignored until ClearFrame()
+    COMPLETE,  ///< a full frame is available; ignored until ClearFrame()
+    OVERLONG   ///< frame exceeded the buffer; discarded at the end marker
   };
 
   FrameDecoder() = default;
@@ -62,21 +63,26 @@ public:
         frameLength = bufferIndex;
         bufferIndex = 0;
         state = State::COMPLETE;
+      } else if (bufferIndex >= FRAME_CAPACITY - 1) {
+        // No room left for this character plus the NUL terminator the end
+        // marker needs. The old behavior overwrote the last slot on every
+        // excess character, delivering a silently corrupted frame; dropping
+        // the whole frame keeps bad data out of the parser.
+        state = State::OVERLONG;
       } else {
         buffer[bufferIndex] = character;
         bufferIndex++;
-        // Known quirk (pinned by tests): an over-long frame does not grow
-        // the buffer. The last slot is overwritten by every excess
-        // character until the end marker arrives, silently corrupting the
-        // frame. The refactor plan keeps this behavior until it is
-        // deliberately fixed.
-        if (bufferIndex >= FRAME_CAPACITY) {
-          bufferIndex = FRAME_CAPACITY - 1;
-        }
       }
     } else if (state == State::IDLE) {
       if (character == framing::START_MARKER) {
         state = State::RECEIVING;
+      }
+    } else if (state == State::OVERLONG) {
+      // Swallow the rest of the discarded frame so the next start marker
+      // is honored.
+      if (character == framing::END_MARKER) {
+        bufferIndex = 0;
+        state = State::IDLE;
       }
     }
   }

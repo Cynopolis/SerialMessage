@@ -32,7 +32,8 @@ public:
   Messageable &operator=(Messageable &&) = delete;
 
   /**
-   * @brief Pump the byte source and parse any frame that completed
+   * @brief Pump the byte source, decoding and dispatching every complete
+   * frame it finds; the returned result describes the last frame decoded
    * @return what this pump produced
    */
   virtual ParseResult Update() = 0;

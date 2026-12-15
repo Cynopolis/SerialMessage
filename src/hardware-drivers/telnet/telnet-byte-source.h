@@ -15,6 +15,12 @@
 
 #include "byte-source.h"
 
+/**
+ * @brief ByteSource adapter over an ESPTelnet transport.
+ * @tparam STAGE_CAPACITY size of the staging buffer; SetString() truncates
+ * text longer than this
+ */
+template <uint32_t STAGE_CAPACITY = 256>
 class TelnetByteSource : public ByteSource {
 public:
   /**
@@ -36,9 +42,14 @@ public:
    *
    * Unlike the old TelnetMessage::SetString this does not parse anything
    * itself: parsing belongs to the facade's Update() pump, which reads the
-   * staged text through available()/read().
+   * staged text through available()/read(). The text is copied into the
+   * internal staging buffer, so the caller's storage need not outlive the
+   * call (ESPTelnet hands its input std::string by value; storing the
+   * pointer would dangle the moment the callback returned). Text longer
+   * than STAGE_CAPACITY is truncated, and staging replaces any text the
+   * pump has not read yet.
    *
-   * @param data the NUL-terminated text to stage; must outlive the staging
+   * @param data the NUL-terminated text to stage
    */
   void SetString(const char *data);
 
@@ -57,12 +68,12 @@ public:
 private:
   /** @brief The underlying transport. */
   ESPTelnet *telnet;
-  /** @brief The staged text, or nullptr when nothing is staged. */
-  const char *incomingData{nullptr};
-  /** @brief Length of the staged text. */
-  uint32_t incomingDataLength{0};
+  /** @brief Snapshot of the received text awaiting the pump. */
+  char stagedData[STAGE_CAPACITY];
+  /** @brief Number of staged bytes. */
+  uint32_t stagedLength{0};
   /** @brief Read position within the staged text. */
-  uint32_t incomingDataCharIndex{0};
+  uint32_t stagedIndex{0};
 };
 
 #ifndef TELNET_BYTE_SOURCE_H_

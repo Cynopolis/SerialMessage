@@ -116,20 +116,20 @@ TEST_CASE("Frame of exactly capacity-1 characters survives intact",
   REQUIRE(std::strcmp(decoder.FrameData(), "1234567") == 0);
 }
 
-// Known quirk preserved from readSerial(): over-long frames don't grow the
-// buffer; the last slot is overwritten by excess characters. The frame still
-// terminates and stays in bounds.
-TEST_CASE("Over-long frame clamps without overrun", "[decoder][buffer]") {
+// An over-long frame is dropped, never delivered corrupted: the excess
+// characters are swallowed until the end marker, and framing resumes with
+// the next start marker.
+TEST_CASE("Over-long frame is dropped and framing resumes", "[decoder][buffer]") {
   TinyDecoder decoder;
 
   feed(decoder, "!12345678901234,1;");
 
+  REQUIRE_FALSE(decoder.FrameReady());
+
+  // The decoder is back to IDLE: a subsequent intact frame still decodes.
+  feed(decoder, "!42;");
   REQUIRE(decoder.FrameReady());
-  REQUIRE(decoder.FrameLength() <= 7);
-  // NUL-terminated and in bounds: strlen matches the reported length.
-  REQUIRE(std::strlen(decoder.FrameData()) == decoder.FrameLength());
-  // The first seven characters are retained; the excess overwrote the tail.
-  REQUIRE(std::strncmp(decoder.FrameData(), "1234567", 7) == 0);
+  REQUIRE(std::strcmp(decoder.FrameData(), "42") == 0);
 }
 
 // Known quirk: inside a frame, a second start marker is not special — it is
@@ -159,10 +159,7 @@ TEST_CASE("Multiple frames decode back-to-back", "[decoder]") {
   feed(decoder, "!5;");
   REQUIRE(std::strcmp(decoder.FrameData(), "5") == 0);
 }
-// Review issue 1 (known quirk, deliberately left unfixed): an over-long
-// frame currently completes as a silently corrupted frame. The intended
-// contract is that a frame exceeding the buffer is dropped, never delivered
-// as valid data. This test fails until the quirk is fixed.
+// A frame exceeding the buffer is dropped, never delivered as valid data.
 TEST_CASE("An over-long frame is dropped instead of delivered corrupted",
           "[decoder]") {
   TinyDecoder decoder; // capacity 8: max intact payload is 7 characters

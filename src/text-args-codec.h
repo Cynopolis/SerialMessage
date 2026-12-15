@@ -15,6 +15,26 @@
 #include <cstdlib>
 #include <cstring>
 
+/**
+ * @brief Parse one token, saturating at the int32 limits
+ *
+ * atoi() has undefined behavior when the token overflows an int; strtol()
+ * saturates at the long limits (and sets errno), which are at least as wide,
+ * so clamping those to int32 is always defined.
+ * @param token the NUL-terminated text token to convert
+ * @return the token's value, clamped to [INT32_MIN, INT32_MAX]
+ */
+inline int32_t parseSaturatedInt32(const char *token) {
+  const long value = strtol(token, nullptr, 10);
+  if (value > INT32_MAX) {
+    return INT32_MAX;
+  }
+  if (value < INT32_MIN) {
+    return INT32_MIN;
+  }
+  return static_cast<int32_t>(value);
+}
+
 /** @brief Result of decoding a frame. */
 enum class DecodeStatus {
   OK, ///< frame decoded (possibly to zero arguments)
@@ -26,7 +46,9 @@ enum class DecodeStatus {
  *
  * Preserves the historic strtok() behaviors: consecutive commas are
  * collapsed ("1,,2" yields two arguments) and non-numeric tokens parse via
- * atoi() (so "1!2" yields 1).
+ * the strtol-based atoi() equivalent (so "1!2" yields 1). Tokens that do not
+ * fit an int32 saturate at INT32_MAX / INT32_MIN instead of invoking
+ * atoi()'s undefined overflow behavior.
  *
  * @tparam MAX_ARGS maximum number of arguments retained. Unlike the
  * original parseData(), a frame with more arguments than this does NOT
@@ -67,7 +89,7 @@ public:
       if (populatedArguments >= MAX_ARGS) {
         return DecodeStatus::TOO_MANY_ARGS; // stop; no out-of-bounds write
       }
-      arguments[populatedArguments] = atoi(token);
+      arguments[populatedArguments] = parseSaturatedInt32(token);
       populatedArguments++;
       token = strtok(nullptr, ","); // continue where the last call left off
     }

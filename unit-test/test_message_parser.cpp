@@ -120,20 +120,21 @@ TEST_CASE("Payload exactly the size of the buffer is parsed intact",
   REQUIRE(parser.GetArgs()[0] == 1234567);
 }
 
-// Known quirk: an over-long payload does NOT overflow the buffer (the index
-// is clamped at FRAME_CAPACITY - 1), but the received characters are
-// silently corrupted by repeated overwrites of the last slot. The message
-// still terminates. The refactor plan keeps this until it is deliberately
-// fixed; this test pins the "it terminates and stays in bounds" contract.
-TEST_CASE("Over-long payload still terminates without overrun",
+// An over-long payload is dropped by the frame decoder instead of being
+// delivered corrupted, so the pump reports no data; a subsequent intact
+// frame still parses normally.
+TEST_CASE("Over-long payload is dropped without corrupting the stream",
           "[parser][buffer]") {
   LoopbackByteSource source;
   SmallParser parser(source); // 8-byte buffer
 
   source.Feed("!12345678901234,1;");
-  REQUIRE(parser.Update() == ParseResult::OK);
+  REQUIRE(parser.Update() == ParseResult::NO_DATA);
 
-  REQUIRE(parser.GetPopulatedArgs() >= 1);
+  source.Feed("!42;");
+  REQUIRE(parser.Update() == ParseResult::OK);
+  REQUIRE(parser.GetPopulatedArgs() == 1);
+  REQUIRE(parser.GetArgs()[0] == 42);
 }
 
 namespace {
@@ -256,11 +257,8 @@ TEST_CASE("Frame with too many args reports TOO_MANY_ARGS and is dropped",
 
   CallbackRecorder::active = nullptr;
 }
-// Review issue (deliberately left unfixed): Update() currently delivers at
-// most one frame per pump, so a burst of back-to-back frames needs one
-// Update() call each. The intended contract is that a single Update() drains
-// every complete frame already buffered in the source. This test fails until
-// the pump drains the source.
+// A single Update() drains every complete frame already buffered in the
+// source, so a burst of back-to-back frames is delivered by one pump.
 TEST_CASE("A single Update drains every complete frame buffered in the source",
           "[parser]") {
   CallbackRecorder recorder;

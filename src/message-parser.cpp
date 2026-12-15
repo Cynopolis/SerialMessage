@@ -18,34 +18,38 @@ MessageParser<FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS>::MessageParser(
  */
 template <uint32_t FRAME_CAPACITY, uint32_t MAX_ARGS, uint32_t MAX_CALLBACKS>
 ParseResult MessageParser<FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS>::Update() {
-  // Pump the byte source into the frame decoder until a frame completes or
-  // the source drains. Bytes after a completed frame stay in the source for
-  // the next Update().
-  if (!frameDecoder.FrameReady()) {
-    while (byteSource.available()) {
+  // Pump the byte source through the frame decoder until it drains, decoding
+  // and dispatching every complete frame found. A burst of back-to-back
+  // frames buffered in the transport is delivered by a single pump; the
+  // returned result describes the last frame decoded (GetArgs()/Count()
+  // reflect that same frame). Bytes after the last complete frame stay in
+  // the source for the next Update().
+  ParseResult outcome = ParseResult::NO_DATA;
+  while (true) {
+    while (!frameDecoder.FrameReady() && byteSource.available()) {
       frameDecoder.ProcessByte(byteSource.read());
-      if (frameDecoder.FrameReady()) {
-        break;
-      }
     }
-  }
-  if (!frameDecoder.FrameReady()) {
-    return ParseResult::NO_DATA;
-  }
+    if (!frameDecoder.FrameReady()) {
+      break; // source drained without completing another frame
+    }
 
-  DecodeStatus status =
-      argsCodec.Decode(frameDecoder.FrameData(), frameDecoder.FrameLength());
-  frameDecoder.ClearFrame();
-  if (status == DecodeStatus::TOO_MANY_ARGS) {
-    // Dropped frames report their reason instead of silently truncating
-    // (the original code wrote out of bounds here; see the refactor plan).
-    return ParseResult::TOO_MANY_ARGS;
-  }
+    DecodeStatus status =
+        argsCodec.Decode(frameDecoder.FrameData(), frameDecoder.FrameLength());
+    frameDecoder.ClearFrame();
+    if (status == DecodeStatus::TOO_MANY_ARGS) {
+      // Dropped frames report their reason instead of silently truncating
+      // (the original code wrote out of bounds here; see the refactor plan).
+      outcome = ParseResult::TOO_MANY_ARGS;
+      continue;
+    }
 
-  ArgsResult result{argsCodec.Args(), argsCodec.Count(),
-                    argsCodec.MessageId()};
-  callbackDispatcher.Dispatch(result);
-  return argsCodec.Count() > 0 ? ParseResult::OK : ParseResult::EMPTY_PAYLOAD;
+    ArgsResult result{argsCodec.Args(), argsCodec.Count(),
+                      argsCodec.MessageId()};
+    callbackDispatcher.Dispatch(result);
+    outcome = argsCodec.Count() > 0 ? ParseResult::OK
+                                    : ParseResult::EMPTY_PAYLOAD;
+  }
+  return outcome;
 }
 
 /**
