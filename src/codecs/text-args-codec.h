@@ -48,14 +48,16 @@ public:
   TextArgsCodec &operator=(TextArgsCodec &&) = delete;
 
   /**
-   * @brief Decode a NUL-terminated frame into the arguments array.
+   * @brief Decode a frame into the arguments array.
    * @param frame frame contents (without the framing markers)
-   * @param length number of characters in the frame
+   * @param length number of bytes in the frame
    * @return DecodeStatus::OK, or TOO_MANY_ARGS if the frame exceeds capacity
    */
-  DecodeStatus Decode(const char *frame, uint32_t length) override
+  DecodeStatus Decode(const uint8_t *frame, uint32_t length) override
   {
-    // strtok() replaces commas with \0, so work on a private copy.
+    // strtok() replaces commas with \0, so work on a private copy. Text
+    // frames are ASCII by convention, so reinterpreting the opaque frame
+    // bytes as char for the tokenizer is safe.
     if (length >= MAX_FRAME_LENGTH)
     {
       length = MAX_FRAME_LENGTH - 1; // defensive clamp; the framing never exceeds

@@ -9,6 +9,8 @@
  */
 #pragma once
 
+#include <cstdint>
+
 class ByteSource
 {
 public:
@@ -29,7 +31,9 @@ public:
 
   /**
    * @brief Read the next byte from the stream
-   * @return the next byte; only valid after available() returned true
+   * @return the next byte; only valid after available() returned true.
+   * Unsigned so binary payloads (which may contain any byte value, including
+   * 0x00 and values with the sign bit set) survive the transport unharmed.
    */
-  virtual char read() = 0;
+  virtual uint8_t read() = 0;
 };

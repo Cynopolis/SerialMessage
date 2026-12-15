@@ -40,12 +40,12 @@ public:
   PayloadCodec &operator=(PayloadCodec &&) = delete;
 
   /**
-   * @brief Decode a NUL-terminated frame into arguments
+   * @brief Decode a frame into arguments
    * @param frame frame contents (without the framing markers)
-   * @param length number of characters in the frame
+   * @param length number of bytes in the frame
    * @return DecodeStatus::OK, or TOO_MANY_ARGS if the frame exceeds capacity
    */
-  virtual DecodeStatus Decode(const char *frame, uint32_t length) = 0;
+  virtual DecodeStatus Decode(const uint8_t *frame, uint32_t length) = 0;
 
   /**
    * @brief Access the decoded arguments

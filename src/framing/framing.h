@@ -34,7 +34,7 @@ public:
    * @brief Feed one byte into the framing state machine
    * @param character the next byte from the stream
    */
-  virtual void ProcessByte(char character) = 0;
+  virtual void ProcessByte(uint8_t character) = 0;
 
   /**
    * @brief Check whether a full frame is available
@@ -44,9 +44,10 @@ public:
 
   /**
    * @brief Access the completed frame contents
-   * @return NUL-terminated frame data (valid while FrameReady())
+   * @return the frame bytes (valid while FrameReady(); read FrameLength()
+   * bytes — binary payloads may contain any byte value, including 0x00)
    */
-  virtual const char *FrameData() const = 0;
+  virtual const uint8_t *FrameData() const = 0;
 
   /**
    * @brief Measure the completed frame

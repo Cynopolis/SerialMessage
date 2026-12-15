@@ -65,7 +65,7 @@ public:
    *
    * @param character the next byte from the stream
    */
-  void ProcessByte(char character) override
+  void ProcessByte(uint8_t character) override
   {
     if (state == State::RECEIVING)
     {
@@ -117,9 +117,11 @@ public:
 
   /**
    * @brief Access the completed frame contents.
-   * @return NUL-terminated frame data (valid while FrameReady())
+   * @return the frame bytes (valid while FrameReady(); read FrameLength()
+   * bytes — the marker-delimited text format is ASCII by convention, but the
+   * framing layer itself carries opaque bytes)
    */
-  const char *FrameData() const override { return buffer; }
+  const uint8_t *FrameData() const override { return buffer; }
 
   /**
    * @brief Measure the completed frame.
@@ -136,7 +138,7 @@ private:
   /**
   * @brief Storage for the frame currently being received.
   */
-  char buffer[FRAME_CAPACITY];
+  uint8_t buffer[FRAME_CAPACITY];
   /**
   * @brief Write position within buffer; never reaches FRAME_CAPACITY - 1.
   */

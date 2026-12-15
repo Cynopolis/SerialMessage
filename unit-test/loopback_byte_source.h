@@ -24,16 +24,16 @@ public:
   }
 
   /**
-   * @brief Check whether fed characters remain
-   * @return true while unread characters remain in the string
+   * @brief Check whether fed bytes remain
+   * @return true while unread bytes remain in the string
    */
   bool available() override { return input[index] != '\0'; }
 
   /**
-   * @brief Read the next fed character
-   * @return the next character of the fed string
+   * @brief Read the next fed byte
+   * @return the next byte of the fed string
    */
-  char read() override { return input[index++]; }
+  uint8_t read() override { return static_cast<uint8_t>(input[index++]); }
 
 private:
   /**
