@@ -2,29 +2,37 @@
 
 if(COMMAND idf_component_register)
 
-    # Grab all cpp sources in src (ignore unit-test)
+    # Core parser only, by default: the glob must skip src/hardware-drivers,
+    # which needs the Arduino core. The unit-test fake Arduino headers must
+    # never enter an IDF build's include path either (they would shadow the
+    # real arduino-esp32 headers).
     file(GLOB_RECURSE SRCS "src/*.cpp")
+    list(FILTER SRCS EXCLUDE REGEX ".*/hardware-drivers/.*")
 
-    # Only include driver folders
-    file(GLOB DRIVER_DIRS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "src/hardware-drivers/*")
+    # The Arduino-based hardware drivers opt in via
+    # -DSERIALMESSAGE_BUILD_HARDWARE_DRIVERS=ON, matching the README and
+    # idf_component.yml: they are only compiled when the application project
+    # provides the Arduino core (and esp-telnet for the telnet driver).
     set(DRIVER_INCLUDE_DIRS "")
-    foreach(DIR ${DRIVER_DIRS})
-        if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${DIR}")
-            list(APPEND DRIVER_INCLUDE_DIRS "${DIR}")
-        endif()
-    endforeach()
+    if(SERIALMESSAGE_BUILD_HARDWARE_DRIVERS)
+        file(GLOB_RECURSE DRIVER_SRCS "src/hardware-drivers/*.cpp")
+        list(APPEND SRCS ${DRIVER_SRCS})
 
-    # Explicitly add Arduino fake headers for unit testing
-    set(ARDUINO_FAKE_DIR "unit-test/arduino-fake")
+        file(GLOB DRIVER_DIRS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "src/hardware-drivers/*")
+        list(APPEND DRIVER_INCLUDE_DIRS "src/hardware-drivers")
+        foreach(DIR ${DRIVER_DIRS})
+            if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${DIR}")
+                list(APPEND DRIVER_INCLUDE_DIRS "${DIR}")
+            endif()
+        endforeach()
+    endif()
 
     # Register component
     idf_component_register(
         SRCS ${SRCS}
         INCLUDE_DIRS
             src
-            src/hardware-drivers
             ${DRIVER_INCLUDE_DIRS}
-            ${ARDUINO_FAKE_DIR}
     )
 
 else()

@@ -256,3 +256,27 @@ TEST_CASE("Frame with too many args reports TOO_MANY_ARGS and is dropped",
 
   CallbackRecorder::active = nullptr;
 }
+// Review issue (deliberately left unfixed): Update() currently delivers at
+// most one frame per pump, so a burst of back-to-back frames needs one
+// Update() call each. The intended contract is that a single Update() drains
+// every complete frame already buffered in the source. This test fails until
+// the pump drains the source.
+TEST_CASE("A single Update drains every complete frame buffered in the source",
+          "[parser]") {
+  CallbackRecorder recorder;
+  CallbackRecorder::active = &recorder;
+
+  LoopbackByteSource source;
+  MessageParser<64, 4, 2> parser(source);
+  parser.RegisterCallback(callback_intf::Callback{1, CallbackRecorder::Handler});
+  parser.RegisterCallback(callback_intf::Callback{3, CallbackRecorder::Handler});
+
+  // Two complete frames are already buffered when Update() is pumped once.
+  source.Feed("!1,2;!3,4;");
+  REQUIRE(parser.Update() == ParseResult::OK);
+
+  REQUIRE(recorder.callCount == 2);
+  REQUIRE(recorder.lastFirstArg == 3); // the second frame was the last decoded
+
+  CallbackRecorder::active = nullptr;
+}

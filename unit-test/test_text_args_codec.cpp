@@ -7,6 +7,7 @@
  * status (the original code wrote out of bounds in that case).
  */
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 
 #include "text-args-codec.h"
 
@@ -96,4 +97,20 @@ TEST_CASE("A TOO_MANY_ARGS frame followed by a valid one recovers", "[codec]") {
   REQUIRE(codec.Decode("5", 1) == DecodeStatus::OK);
   REQUIRE(codec.Count() == 1);
   REQUIRE(codec.Args()[0] == 5);
+}
+// Review issue 2 (deliberately left unfixed): tokens that do not fit an
+// int32 are handed to atoi(), whose overflow behavior is undefined; on
+// glibc/x86 it silently truncates. The intended contract is saturation at
+// the int32 limits. This test fails until the overflow handling is fixed.
+TEST_CASE("Out-of-range values saturate at the int32 limits", "[codec]") {
+  BigCodec codec;
+
+  REQUIRE(codec.Decode("2147483648", 10) == DecodeStatus::OK); // INT32_MAX + 1
+  REQUIRE(codec.Args()[0] == INT32_MAX);
+
+  REQUIRE(codec.Decode("-2147483649", 11) == DecodeStatus::OK); // INT32_MIN - 1
+  REQUIRE(codec.Args()[0] == INT32_MIN);
+
+  REQUIRE(codec.Decode("99999999999999999999", 20) == DecodeStatus::OK);
+  REQUIRE(codec.Args()[0] == INT32_MAX);
 }

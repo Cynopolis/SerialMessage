@@ -159,3 +159,17 @@ TEST_CASE("Multiple frames decode back-to-back", "[decoder]") {
   feed(decoder, "!5;");
   REQUIRE(std::strcmp(decoder.FrameData(), "5") == 0);
 }
+// Review issue 1 (known quirk, deliberately left unfixed): an over-long
+// frame currently completes as a silently corrupted frame. The intended
+// contract is that a frame exceeding the buffer is dropped, never delivered
+// as valid data. This test fails until the quirk is fixed.
+TEST_CASE("An over-long frame is dropped instead of delivered corrupted",
+          "[decoder]") {
+  TinyDecoder decoder; // capacity 8: max intact payload is 7 characters
+
+  // 9-character payload overflows the buffer; the end marker must not
+  // produce a frame.
+  feed(decoder, "!123456789;");
+
+  REQUIRE_FALSE(decoder.FrameReady());
+}

@@ -58,7 +58,10 @@ The repository is packaged for three ecosystems:
 ### PlatformIO
 
 `library.json` (PlatformIO registry) is kept in sync at the repository
-root (see the `VERSION` file and `scripts/sync_version.py`). In a
+root (see the `VERSION` file and `scripts/sync_version.py`). Only the core
+parser is built: the `srcFilter` excludes `src/hardware-drivers` (the
+Arduino-based adapters need platform-specific headers like `ESPTelnet.h`);
+include them yourself if your platform provides them. In a
 PlatformIO project:
 
 ```ini
