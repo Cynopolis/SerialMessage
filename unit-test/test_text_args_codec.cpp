@@ -14,7 +14,8 @@
 using SmallCodec = TextArgsCodec<2, 16>; // capacity for two args
 using BigCodec = TextArgsCodec<8, 64>;
 
-TEST_CASE("Decodes comma-separated int32 args", "[codec]") {
+TEST_CASE("Decodes comma-separated int32 args", "[codec]")
+{
   BigCodec codec;
 
   REQUIRE(codec.Decode("128,4096,-1", 11) == DecodeStatus::OK);
@@ -25,7 +26,8 @@ TEST_CASE("Decodes comma-separated int32 args", "[codec]") {
   REQUIRE(codec.MaxArgs() == 8);
 }
 
-TEST_CASE("Empty frame decodes to zero args", "[codec]") {
+TEST_CASE("Empty frame decodes to zero args", "[codec]")
+{
   BigCodec codec;
 
   REQUIRE(codec.Decode("", 0) == DecodeStatus::OK);
@@ -35,7 +37,8 @@ TEST_CASE("Empty frame decodes to zero args", "[codec]") {
 
 // Historic strtok() behavior, pinned by design: consecutive commas collapse,
 // so ",1,2" yields two args, not three.
-TEST_CASE("Consecutive commas are collapsed", "[codec]") {
+TEST_CASE("Consecutive commas are collapsed", "[codec]")
+{
   BigCodec codec;
 
   REQUIRE(codec.Decode(",1,2", 4) == DecodeStatus::OK);
@@ -44,7 +47,8 @@ TEST_CASE("Consecutive commas are collapsed", "[codec]") {
   REQUIRE(codec.Args()[1] == 2);
 }
 
-TEST_CASE("Non-numeric tokens parse via atoi prefix semantics", "[codec]") {
+TEST_CASE("Non-numeric tokens parse via atoi prefix semantics", "[codec]")
+{
   BigCodec codec;
 
   // atoi("1!2") == 1: digits up to the first non-digit win. Historic quirk.
@@ -54,14 +58,16 @@ TEST_CASE("Non-numeric tokens parse via atoi prefix semantics", "[codec]") {
   REQUIRE(codec.Args()[1] == 7);
 }
 
-TEST_CASE("messageId is the first parsed arg", "[codec]") {
+TEST_CASE("messageId is the first parsed arg", "[codec]")
+{
   BigCodec codec;
 
   REQUIRE(codec.Decode("128,4096", 8) == DecodeStatus::OK);
   REQUIRE(codec.MessageId() == 128);
 }
 
-TEST_CASE("Too many args returns an error instead of overflowing", "[codec]") {
+TEST_CASE("Too many args returns an error instead of overflowing", "[codec]")
+{
   SmallCodec codec; // capacity 2
 
   REQUIRE(codec.Decode("1,2,3", 5) == DecodeStatus::TOO_MANY_ARGS);
@@ -71,14 +77,16 @@ TEST_CASE("Too many args returns an error instead of overflowing", "[codec]") {
   REQUIRE(codec.Args()[1] == 2);
 }
 
-TEST_CASE("Exactly maxArgs tokens decode fine", "[codec]") {
+TEST_CASE("Exactly maxArgs tokens decode fine", "[codec]")
+{
   SmallCodec codec;
 
   REQUIRE(codec.Decode("1,2", 3) == DecodeStatus::OK);
   REQUIRE(codec.Args().size() == 2);
 }
 
-TEST_CASE("Decoding a new frame replaces the previous result", "[codec]") {
+TEST_CASE("Decoding a new frame replaces the previous result", "[codec]")
+{
   BigCodec codec;
 
   REQUIRE(codec.Decode("1,2,3", 5) == DecodeStatus::OK);
@@ -90,7 +98,8 @@ TEST_CASE("Decoding a new frame replaces the previous result", "[codec]") {
   REQUIRE(codec.MessageId() == 9);
 }
 
-TEST_CASE("A TOO_MANY_ARGS frame followed by a valid one recovers", "[codec]") {
+TEST_CASE("A TOO_MANY_ARGS frame followed by a valid one recovers", "[codec]")
+{
   SmallCodec codec;
 
   REQUIRE(codec.Decode("1,2,3,4", 7) == DecodeStatus::TOO_MANY_ARGS);
@@ -100,7 +109,8 @@ TEST_CASE("A TOO_MANY_ARGS frame followed by a valid one recovers", "[codec]") {
 }
 // Tokens that do not fit an int32 saturate at the int32 limits instead of
 // invoking atoi()'s undefined overflow behavior.
-TEST_CASE("Out-of-range values saturate at the int32 limits", "[codec]") {
+TEST_CASE("Out-of-range values saturate at the int32 limits", "[codec]")
+{
   BigCodec codec;
 
   REQUIRE(codec.Decode("2147483648", 10) == DecodeStatus::OK); // INT32_MAX + 1

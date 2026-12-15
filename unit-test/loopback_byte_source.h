@@ -10,13 +10,15 @@
 #include "byte-source.h"
 #include <cstdint>
 
-class LoopbackByteSource : public ByteSource {
+class LoopbackByteSource : public ByteSource
+{
 public:
   /**
    * @brief Make the next bytes served by read() come from this string
    * @param data the bytes to serve to the parser; resets the read position
    */
-  void Feed(const char *data) {
+  void Feed(const char *data)
+  {
     input = data;
     index = 0;
   }
@@ -34,8 +36,12 @@ public:
   char read() override { return input[index++]; }
 
 private:
-  /** @brief The string currently being served to the parser. */
+  /**
+  * @brief The string currently being served to the parser.
+  */
   const char *input{""};
-  /** @brief Read position within the fed string. */
+  /**
+  * @brief Read position within the fed string.
+  */
   uint32_t index{0};
 };

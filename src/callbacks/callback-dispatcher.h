@@ -19,7 +19,8 @@
 /**
  * @brief Type-erased registration and dispatch surface used by MessageParser.
  */
-class Dispatcher {
+class Dispatcher
+{
 public:
   Dispatcher() = default;
   virtual ~Dispatcher() = default;
@@ -50,7 +51,8 @@ public:
  * @tparam MAX_CALLBACKS capacity of the registration table.
  */
 template <uint32_t MAX_CALLBACKS>
-class CallbackDispatcher : public Dispatcher {
+class CallbackDispatcher : public Dispatcher
+{
 public:
   CallbackDispatcher() = default;
   ~CallbackDispatcher() override = default;
@@ -66,8 +68,10 @@ public:
    * @param callback the callback to register, with the message ID it handles
    * @return true if the callback was registered, false if the table is full
    */
-  bool Register(const Callback &callback) override {
-    if (numRegisteredCallbacks >= MAX_CALLBACKS) {
+  bool Register(const Callback &callback) override
+  {
+    if (numRegisteredCallbacks >= MAX_CALLBACKS)
+    {
       return false;
     }
     callbacks[numRegisteredCallbacks] = callback;
@@ -80,12 +84,16 @@ public:
    * @param result the decoded payload to dispatch
    * @param messageID the message ID the payload decodes to
    */
-  void Dispatch(const ArgsResult &result, int32_t messageID) override {
-    for (uint32_t i = 0; i < numRegisteredCallbacks; i++) {
-      if (callbacks[i].messageID == messageID) {
+  void Dispatch(const ArgsResult &result, int32_t messageID) override
+  {
+    for (uint32_t i = 0; i < numRegisteredCallbacks; i++)
+    {
+      if (callbacks[i].messageID == messageID)
+      {
         // A default-constructed Callback has no handler; calling an empty
         // std::function would throw, so skip it rather than crash the pump.
-        if (callbacks[i].handler) {
+        if (callbacks[i].handler)
+        {
           callbacks[i].handler(result);
         }
       }
@@ -99,8 +107,12 @@ public:
   uint32_t Count() const { return numRegisteredCallbacks; }
 
 private:
-  /** @brief Table of registered callbacks. */
+  /**
+  * @brief Table of registered callbacks.
+  */
   std::array<Callback, MAX_CALLBACKS> callbacks{};
-  /** @brief Number currently registered callbacks. */
+  /**
+  * @brief Number currently registered callbacks.
+  */
   uint32_t numRegisteredCallbacks{0};
 };

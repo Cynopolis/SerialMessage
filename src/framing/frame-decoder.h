@@ -24,15 +24,23 @@
  * that would exceed the buffer are dropped, never delivered corrupted.
  */
 template <uint32_t FRAME_CAPACITY>
-class FrameDecoder : public Framing {
+class FrameDecoder : public Framing
+{
 public:
-  /** @brief Marker that starts a text frame. */
+  /**
+  * @brief Marker that starts a text frame.
+  */
   static constexpr char START_MARKER = '!';
-  /** @brief Marker that ends a text frame. */
+  /**
+  * @brief Marker that ends a text frame.
+  */
   static constexpr char END_MARKER = ';';
 
-  /** @brief Lifecycle states of the framing state machine. */
-  enum class State : uint8_t {
+  /** 
+  * @brief Lifecycle states of the framing state machine. 
+  */
+  enum class State : uint8_t
+  {
     IDLE,      ///< waiting for the start marker
     RECEIVING, ///< inside a frame, accumulating characters
     COMPLETE,  ///< a full frame is available; ignored until ClearFrame()
@@ -57,31 +65,44 @@ public:
    *
    * @param character the next byte from the stream
    */
-  void ProcessByte(char character) override {
-    if (state == State::RECEIVING) {
-      if (character == END_MARKER) {
+  void ProcessByte(char character) override
+  {
+    if (state == State::RECEIVING)
+    {
+      if (character == END_MARKER)
+      {
         buffer[bufferIndex] = '\0'; // terminate the frame
         frameLength = bufferIndex;
         bufferIndex = 0;
         state = State::COMPLETE;
-      } else if (bufferIndex >= FRAME_CAPACITY - 1) {
+      }
+      else if (bufferIndex >= FRAME_CAPACITY - 1)
+      {
         // No room left for this character plus the NUL terminator the end
         // marker needs. The old behavior overwrote the last slot on every
         // excess character, delivering a silently corrupted frame; dropping
         // the whole frame keeps bad data out of the parser.
         state = State::OVERLONG;
-      } else {
+      }
+      else
+      {
         buffer[bufferIndex] = character;
         bufferIndex++;
       }
-    } else if (state == State::IDLE) {
-      if (character == START_MARKER) {
+    }
+    else if (state == State::IDLE)
+    {
+      if (character == START_MARKER)
+      {
         state = State::RECEIVING;
       }
-    } else if (state == State::OVERLONG) {
+    }
+    else if (state == State::OVERLONG)
+    {
       // Swallow the rest of the discarded frame so the next start marker
       // is honored.
-      if (character == END_MARKER) {
+      if (character == END_MARKER)
+      {
         bufferIndex = 0;
         state = State::IDLE;
       }
@@ -106,16 +127,26 @@ public:
    */
   uint32_t FrameLength() const override { return frameLength; }
 
-  /** @brief Release a completed frame; the decoder returns to IDLE. */
+  /**
+  * @brief Release a completed frame; the decoder returns to IDLE.
+  */
   void ClearFrame() override { state = State::IDLE; }
 
 private:
-  /** @brief Storage for the frame currently being received. */
+  /**
+  * @brief Storage for the frame currently being received.
+  */
   char buffer[FRAME_CAPACITY];
-  /** @brief Write position within buffer; never reaches FRAME_CAPACITY - 1. */
+  /**
+  * @brief Write position within buffer; never reaches FRAME_CAPACITY - 1.
+  */
   uint32_t bufferIndex{0};
-  /** @brief Length of the most recent completed frame. */
+  /**
+  * @brief Length of the most recent completed frame.
+  */
   uint32_t frameLength{0};
-  /** @brief Current state of the framing state machine. */
+  /**
+  * @brief Current state of the framing state machine.
+  */
   State state{State::IDLE};
 };

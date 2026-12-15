@@ -27,9 +27,14 @@ using ArgsResult = std::span<const int32_t>;
  * project bans the heap, so keep captures small (libstdc++ stores captures
  * up to its small-buffer threshold inline, larger captures allocate).
  */
-struct Callback {
-  /** @brief The message ID this handler is registered for. */
+struct Callback
+{
+  /**
+  * @brief The message ID this handler is registered for.
+  */
   int32_t messageID;
-  /** @brief The function to call when this message is received. */
+  /**
+  * @brief The function to call when this message is received.
+  */
   std::function<void(const ArgsResult &)> handler;
 };

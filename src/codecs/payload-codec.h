@@ -12,8 +12,11 @@
 #include <cstdint>
 #include <span>
 
-/** @brief Result of decoding a frame. */
-enum class DecodeStatus {
+/**
+* @brief Result of decoding a frame.
+*/
+enum class DecodeStatus
+{
   OK,           ///< frame decoded (possibly to zero arguments)
   TOO_MANY_ARGS ///< frame exceeded the codec's argument capacity; stopped
 };
@@ -24,7 +27,8 @@ enum class DecodeStatus {
  * Implementations own their storage; decoded values are exposed as views
  * valid until the next Decode() call.
  */
-class PayloadCodec {
+class PayloadCodec
+{
 public:
   PayloadCodec() = default;
   virtual ~PayloadCodec() = default;

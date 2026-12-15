@@ -1,0 +1,11 @@
+# clangd configuration for the SerialMessage repo.
+#
+# The vscode-clangd extension is launched with --compile-commands-dir=., so
+# the repo-root compile_commands.json symlink (-> build/) is what normally
+# gets used. The CompilationDatabase entry here covers plain clangd invocations.
+CompileFlags:
+  CompilationDatabase: build
+  Add:
+    # The library requires C++20 (std::span); keep the no-database fallback
+    # heuristic from parsing headers as pre-C++20.
+    - -std=c++20

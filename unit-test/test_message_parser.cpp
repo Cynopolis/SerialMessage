@@ -26,7 +26,8 @@
  * @tparam MAX_CALLBACKS capacity of the dispatch table
  */
 template <uint32_t FRAME_CAPACITY, uint32_t MAX_ARGS, uint32_t MAX_CALLBACKS>
-struct ParserFixture {
+struct ParserFixture
+{
   LoopbackByteSource source;
   FrameDecoder<FRAME_CAPACITY> framing;
   TextArgsCodec<MAX_ARGS, FRAME_CAPACITY> codec;
@@ -37,24 +38,37 @@ struct ParserFixture {
 using SmallParserFixture = ParserFixture<8, 4, 2>;    // 8-byte frame buffer
 using DefaultParserFixture = ParserFixture<64, 8, 2>; // sizes match the IDF example
 
-namespace {
-/** @brief Records what a dispatched callback observed. */
-struct CallbackRecorder {
-  /** @brief Number of times the handler was invoked. */
+namespace
+{
+/**
+* @brief Records what a dispatched callback observed.
+*/
+struct CallbackRecorder
+{
+  /**
+  * @brief Number of times the handler was invoked.
+  */
   int callCount{0};
-  /** @brief Argument count reported to the most recent invocation. */
+  /**
+  * @brief Argument count reported to the most recent invocation.
+  */
   uint32_t lastCount{0};
-  /** @brief First arg reported to the most recent invocation. */
+  /**
+  * @brief First arg reported to the most recent invocation.
+  */
   int32_t lastFirstArg{0};
 
-  /** @brief The recorder the static handler writes to, or nullptr. */
+  /**
+  * @brief The recorder the static handler writes to, or nullptr.
+  */
   static CallbackRecorder *active;
 
   /**
    * @brief Callback handler that records the decoded result
    * @param result the decoded payload dispatched to the callback
    */
-  static void Handler(const ArgsResult &result) {
+  static void Handler(const ArgsResult &result)
+  {
     CallbackRecorder *recorder = active;
     recorder->callCount++;
     recorder->lastCount = static_cast<uint32_t>(result.size());
@@ -65,7 +79,8 @@ struct CallbackRecorder {
 CallbackRecorder *CallbackRecorder::active = nullptr;
 } // namespace
 
-TEST_CASE("Basic message parsing", "[parser]") {
+TEST_CASE("Basic message parsing", "[parser]")
+{
   DefaultParserFixture fixture;
 
   fixture.source.Feed("!128,4096,-1;");
@@ -78,7 +93,8 @@ TEST_CASE("Basic message parsing", "[parser]") {
   REQUIRE(fixture.parser.GetArgs()[2] == -1);
 }
 
-TEST_CASE("Bytes before the start marker are ignored", "[parser]") {
+TEST_CASE("Bytes before the start marker are ignored", "[parser]")
+{
   DefaultParserFixture fixture;
 
   fixture.source.Feed("garbage!42,7;");
@@ -89,7 +105,8 @@ TEST_CASE("Bytes before the start marker are ignored", "[parser]") {
   REQUIRE(fixture.parser.GetArgs()[1] == 7);
 }
 
-TEST_CASE("Incomplete message is not delivered until the end marker", "[parser]") {
+TEST_CASE("Incomplete message is not delivered until the end marker", "[parser]")
+{
   DefaultParserFixture fixture;
 
   // No end marker yet: nothing to deliver.
@@ -105,13 +122,15 @@ TEST_CASE("Incomplete message is not delivered until the end marker", "[parser]"
   REQUIRE(fixture.parser.GetArgs()[1] == 2);
 }
 
-TEST_CASE("Update with no incoming data reports NO_DATA", "[parser]") {
+TEST_CASE("Update with no incoming data reports NO_DATA", "[parser]")
+{
   DefaultParserFixture fixture;
 
   REQUIRE(fixture.parser.Update() == ParseResult::NO_DATA);
 }
 
-TEST_CASE("Two messages in one stream are delivered on separate updates", "[parser]") {
+TEST_CASE("Two messages in one stream are delivered on separate updates", "[parser]")
+{
   DefaultParserFixture fixture;
 
   fixture.source.Feed("!1,2;");
@@ -127,7 +146,8 @@ TEST_CASE("Two messages in one stream are delivered on separate updates", "[pars
   REQUIRE(fixture.parser.GetArgs()[1] == 4);
 }
 
-TEST_CASE("Empty payload reports EMPTY_PAYLOAD with zero args", "[parser]") {
+TEST_CASE("Empty payload reports EMPTY_PAYLOAD with zero args", "[parser]")
+{
   DefaultParserFixture fixture;
 
   fixture.source.Feed("!;");
@@ -137,7 +157,8 @@ TEST_CASE("Empty payload reports EMPTY_PAYLOAD with zero args", "[parser]") {
 
 // Historic strtok() behavior, pinned by design: consecutive commas collapse,
 // so "!,,1,2;" yields two args, not three.
-TEST_CASE("Consecutive commas are collapsed by strtok", "[parser]") {
+TEST_CASE("Consecutive commas are collapsed by strtok", "[parser]")
+{
   DefaultParserFixture fixture;
 
   fixture.source.Feed("!,1,2;");
@@ -148,7 +169,8 @@ TEST_CASE("Consecutive commas are collapsed by strtok", "[parser]") {
   REQUIRE(fixture.parser.GetArgs()[1] == 2);
 }
 
-TEST_CASE("Payload exactly the size of the buffer is parsed intact", "[parser][buffer]") {
+TEST_CASE("Payload exactly the size of the buffer is parsed intact", "[parser][buffer]")
+{
   // "1234567" is exactly FRAME_CAPACITY (8) bytes including the \0 that
   // the end marker writes.
   SmallParserFixture fixture;
@@ -163,7 +185,8 @@ TEST_CASE("Payload exactly the size of the buffer is parsed intact", "[parser][b
 // An over-long payload is dropped by the framing layer instead of being
 // delivered corrupted, so the pump reports no data; a subsequent intact
 // frame still parses normally.
-TEST_CASE("Over-long payload is dropped without corrupting the stream", "[parser][buffer]") {
+TEST_CASE("Over-long payload is dropped without corrupting the stream", "[parser][buffer]")
+{
   SmallParserFixture fixture; // 8-byte buffer
 
   fixture.source.Feed("!12345678901234,1;");
@@ -175,7 +198,8 @@ TEST_CASE("Over-long payload is dropped without corrupting the stream", "[parser
   REQUIRE(fixture.parser.GetArgs()[0] == 42);
 }
 
-TEST_CASE("Matching callback fires with parsed args", "[callback]") {
+TEST_CASE("Matching callback fires with parsed args", "[callback]")
+{
   CallbackRecorder recorder;
   CallbackRecorder::active = &recorder;
 
@@ -192,7 +216,8 @@ TEST_CASE("Matching callback fires with parsed args", "[callback]") {
   CallbackRecorder::active = nullptr;
 }
 
-TEST_CASE("Non-matching callback does not fire", "[callback]") {
+TEST_CASE("Non-matching callback does not fire", "[callback]")
+{
   CallbackRecorder recorder;
   CallbackRecorder::active = &recorder;
 
@@ -207,14 +232,16 @@ TEST_CASE("Non-matching callback does not fire", "[callback]") {
   CallbackRecorder::active = nullptr;
 }
 
-TEST_CASE("RegisterCallback fails when the callback table is full", "[callback]") {
+TEST_CASE("RegisterCallback fails when the callback table is full", "[callback]")
+{
   ParserFixture<64, 8, 1> fixture; // only room for one callback
 
   REQUIRE(fixture.parser.RegisterCallback(Callback{1, CallbackRecorder::Handler}));
   REQUIRE_FALSE(fixture.parser.RegisterCallback(Callback{2, CallbackRecorder::Handler}));
 }
 
-TEST_CASE("Callbacks persist and fire on every matching message", "[callback]") {
+TEST_CASE("Callbacks persist and fire on every matching message", "[callback]")
+{
   CallbackRecorder recorder;
   CallbackRecorder::active = &recorder;
 
@@ -235,7 +262,8 @@ TEST_CASE("Callbacks persist and fire on every matching message", "[callback]") 
 // Phase-2 overflow fix, now surfaced through the API: a frame with more args
 // than the codec's capacity is dropped and reported, instead of the original
 // out-of-bounds write.
-TEST_CASE("Frame with too many args reports TOO_MANY_ARGS and is dropped", "[parser][codec]") {
+TEST_CASE("Frame with too many args reports TOO_MANY_ARGS and is dropped", "[parser][codec]")
+{
   CallbackRecorder recorder;
   CallbackRecorder::active = &recorder;
 
@@ -257,7 +285,8 @@ TEST_CASE("Frame with too many args reports TOO_MANY_ARGS and is dropped", "[par
 
 // A single Update() drains every complete frame already buffered in the
 // source, so a burst of back-to-back frames is delivered by one pump.
-TEST_CASE("A single Update drains every complete frame buffered in the source", "[parser]") {
+TEST_CASE("A single Update drains every complete frame buffered in the source", "[parser]")
+{
   CallbackRecorder recorder;
   CallbackRecorder::active = &recorder;
 

@@ -35,7 +35,8 @@
  * at least as large as the longest frame the framing layer can produce.
  */
 template <uint32_t MAX_ARGS, uint32_t MAX_FRAME_LENGTH>
-class TextArgsCodec : public PayloadCodec {
+class TextArgsCodec : public PayloadCodec
+{
 public:
   TextArgsCodec() = default;
   ~TextArgsCodec() override = default;
@@ -52,9 +53,11 @@ public:
    * @param length number of characters in the frame
    * @return DecodeStatus::OK, or TOO_MANY_ARGS if the frame exceeds capacity
    */
-  DecodeStatus Decode(const char *frame, uint32_t length) override {
+  DecodeStatus Decode(const char *frame, uint32_t length) override
+  {
     // strtok() replaces commas with \0, so work on a private copy.
-    if (length >= MAX_FRAME_LENGTH) {
+    if (length >= MAX_FRAME_LENGTH)
+    {
       length = MAX_FRAME_LENGTH - 1; // defensive clamp; the framing never exceeds
     }
     memcpy(scratch, frame, length);
@@ -62,8 +65,10 @@ public:
 
     populatedArguments = 0;
     char *token = strtok(scratch, ","); // get the first part
-    while (token != nullptr) {
-      if (populatedArguments >= MAX_ARGS) {
+    while (token != nullptr)
+    {
+      if (populatedArguments >= MAX_ARGS)
+      {
         return DecodeStatus::TOO_MANY_ARGS; // stop; no out-of-bounds write
       }
       arguments[populatedArguments] = parseSaturatedToken(token);
@@ -103,21 +108,30 @@ private:
    * @param token the NUL-terminated text token to convert
    * @return the token's value, clamped to [INT32_MIN, INT32_MAX]
    */
-  static int32_t parseSaturatedToken(const char *token) {
+  static int32_t parseSaturatedToken(const char *token)
+  {
     const long value = strtol(token, nullptr, 10);
-    if (value > INT32_MAX) {
+    if (value > INT32_MAX)
+    {
       return INT32_MAX;
     }
-    if (value < INT32_MIN) {
+    if (value < INT32_MIN)
+    {
       return INT32_MIN;
     }
     return static_cast<int32_t>(value);
   }
 
-  /** @brief Scratch copy of the frame; strtok() destroys its input. */
+  /**
+  * @brief Scratch copy of the frame; strtok() destroys its input.
+  */
   char scratch[MAX_FRAME_LENGTH];
-  /** @brief Storage for the decoded arguments. */
+  /**
+  * @brief Storage for the decoded arguments.
+  */
   std::array<int32_t, MAX_ARGS> arguments{};
-  /** @brief Number of arguments populated by the most recent Decode(). */
+  /**
+  * @brief Number of arguments populated by the most recent Decode().
+  */
   uint32_t populatedArguments{0};
 };

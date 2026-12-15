@@ -13,15 +13,19 @@
 #include <cstdint>
 #include <span>
 
-/** @brief What a single Update() pump produced. */
-enum class ParseResult : uint8_t {
+/**
+* @brief What a single Update() pump produced.
+*/
+enum class ParseResult : uint8_t
+{
   NO_DATA,       ///< no complete frame arrived this pump
   OK,            ///< a frame decoded to one or more arguments
   EMPTY_PAYLOAD, ///< a frame decoded to zero arguments
   TOO_MANY_ARGS  ///< a frame exceeded the codec's argument capacity
 };
 
-class Messageable {
+class Messageable
+{
 public:
   Messageable() = default;
   virtual ~Messageable() = default;

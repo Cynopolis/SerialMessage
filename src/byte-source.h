@@ -9,7 +9,8 @@
  */
 #pragma once
 
-class ByteSource {
+class ByteSource
+{
 public:
   ByteSource() = default;
   virtual ~ByteSource() = default;

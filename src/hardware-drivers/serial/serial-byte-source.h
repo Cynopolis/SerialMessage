@@ -36,10 +36,14 @@ public:
   char read() override;
 
 private:
-  /** @brief The underlying transport. */
+  /**
+  * @brief The underlying transport.
+  */
   HardwareSerial &hardwareSerial;
 
-  /** @brief The baud rate of the serial port. */
+  /**
+  * @brief The baud rate of the serial port.
+  */
   uint32_t baudRate;
 };
 

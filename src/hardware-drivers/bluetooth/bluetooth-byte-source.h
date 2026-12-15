@@ -42,9 +42,13 @@ public:
   char read() override;
 
 private:
-  /** @brief The underlying transport. */
+  /**
+  * @brief The underlying transport.
+  */
   BluetoothSerial &bluetoothSerial;
-  /** @brief Copy of the name to advertise the connection under, NUL-terminated. */
+  /**
+  * @brief Copy of the name to advertise the connection under, NUL-terminated.
+  */
   std::array<char, NAME_CAPACITY> bluetoothName{{}};
 };
 

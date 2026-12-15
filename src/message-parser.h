@@ -25,7 +25,8 @@
  * All collaborators are referenced, never owned, and must outlive the
  * parser.
  */
-class MessageParser : public Messageable {
+class MessageParser : public Messageable
+{
 public:
   /**
    * @brief Construct a parser composed from its layers
@@ -80,12 +81,20 @@ public:
   bool RegisterCallback(const Callback &callback) override;
 
 private:
-  /** @brief The transport being pumped; never null, never reassigned. */
+  /**
+  * @brief The transport being pumped; never null, never reassigned.
+  */
   ByteSource &byteSource;
-  /** @brief Framing layer turning the byte stream into frames. */
+  /**
+  * @brief Framing layer turning the byte stream into frames.
+  */
   Framing &framing;
-  /** @brief Payload codec decoding frames into arguments. */
+  /**
+  * @brief Payload codec decoding frames into arguments.
+  */
   PayloadCodec &codec;
-  /** @brief Dispatch layer routing decoded results to handlers. */
+  /**
+  * @brief Dispatch layer routing decoded results to handlers.
+  */
   Dispatcher &callbackDispatcher;
 };

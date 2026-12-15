@@ -18,13 +18,15 @@
 #include "messageable.h"
 
 // A trivial in-memory "serial" source that implements the ByteSource interface.
-class LoopbackByteSource : public ByteSource {
+class LoopbackByteSource : public ByteSource
+{
 public:
   /**
    * @brief Make the next bytes served by read() come from this string
    * @param data the bytes to serve to the parser
    */
-  void Feed(const char *data) {
+  void Feed(const char *data)
+  {
     input = data;
     index = 0;
   }
@@ -42,13 +44,18 @@ public:
   char read() override { return input[index++]; }
 
 private:
-  /** @brief The string currently being served to the parser. */
+  /**
+  * @brief The string currently being served to the parser.
+  */
   const char *input{""};
-  /** @brief Read position within the fed string. */
+  /**
+  * @brief Read position within the fed string.
+  */
   uint32_t index{0};
 };
 
-extern "C" void app_main(void) {
+extern "C" void app_main(void)
+{
   LoopbackByteSource source;
   FrameDecoder<64> framing;
   TextArgsCodec<8, 64> codec;
@@ -58,13 +65,17 @@ extern "C" void app_main(void) {
   source.Feed("!128,4096,-1;");
   ParseResult result = parser.Update();
 
-  if (result == ParseResult::OK) {
+  if (result == ParseResult::OK)
+  {
     std::printf("received %" PRIu32 " args: ", parser.GetPopulatedArgs());
-    for (uint32_t i = 0; i < parser.GetPopulatedArgs(); i++) {
+    for (uint32_t i = 0; i < parser.GetPopulatedArgs(); i++)
+    {
       std::printf("%" PRId32 "%s", parser.GetArgs()[i],
                   (i + 1 < parser.GetPopulatedArgs()) ? ", " : "\n");
     }
-  } else {
+  }
+  else
+  {
     std::printf("no message received\n");
   }
 }

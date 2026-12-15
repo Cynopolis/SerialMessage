@@ -48,6 +48,10 @@ else()
     # bundled ESP-IDF dev project.
     cmake_minimum_required(VERSION 3.16)
 
+    # Always emit build/compile_commands.json for clangd/tooling; the repo
+    # root symlink (see .gitignore) points editors at it.
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
     # Single source of truth is the VERSION file at the repository root;
     # scripts/sync_version.py (run by the version-sync workflow) keeps the
     # manifests in sync. SameMajorVersion compatibility below mirrors the

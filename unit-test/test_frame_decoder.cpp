@@ -14,21 +14,25 @@
 using TinyDecoder = FrameDecoder<8>; // max intact frame: 7 chars
 using BigDecoder = FrameDecoder<64>;
 
-namespace {
+namespace
+{
 /**
  * @brief Feed every character of a string into a decoder
  * @param decoder the decoder under test
  * @param bytes the NUL-terminated byte sequence to feed
  */
 template <uint32_t Capacity>
-void feed(FrameDecoder<Capacity> &decoder, const char *bytes) {
-  for (const char *p = bytes; *p != '\0'; ++p) {
+void feed(FrameDecoder<Capacity> &decoder, const char *bytes)
+{
+  for (const char *p = bytes; *p != '\0'; ++p)
+  {
     decoder.ProcessByte(*p);
   }
 }
 } // namespace
 
-TEST_CASE("A complete frame is emitted on the end marker", "[decoder]") {
+TEST_CASE("A complete frame is emitted on the end marker", "[decoder]")
+{
   BigDecoder decoder;
 
   feed(decoder, "!128,4096;");
@@ -38,7 +42,8 @@ TEST_CASE("A complete frame is emitted on the end marker", "[decoder]") {
   REQUIRE(decoder.FrameLength() == 8);
 }
 
-TEST_CASE("A frame is not ready before the end marker", "[decoder]") {
+TEST_CASE("A frame is not ready before the end marker", "[decoder]")
+{
   BigDecoder decoder;
 
   feed(decoder, "!128,");
@@ -54,7 +59,8 @@ TEST_CASE("A frame is not ready before the end marker", "[decoder]") {
   REQUIRE(decoder.FrameReady());
 }
 
-TEST_CASE("Bytes before the start marker are ignored", "[decoder]") {
+TEST_CASE("Bytes before the start marker are ignored", "[decoder]")
+{
   BigDecoder decoder;
 
   feed(decoder, "garbage!42;");
@@ -63,7 +69,8 @@ TEST_CASE("Bytes before the start marker are ignored", "[decoder]") {
   REQUIRE(std::strcmp(decoder.FrameData(), "42") == 0);
 }
 
-TEST_CASE("Empty frame delivers a zero-length payload", "[decoder]") {
+TEST_CASE("Empty frame delivers a zero-length payload", "[decoder]")
+{
   BigDecoder decoder;
 
   feed(decoder, "!;");
@@ -73,7 +80,8 @@ TEST_CASE("Empty frame delivers a zero-length payload", "[decoder]") {
   REQUIRE(std::strcmp(decoder.FrameData(), "") == 0);
 }
 
-TEST_CASE("ClearFrame releases the frame and re-arms the decoder", "[decoder]") {
+TEST_CASE("ClearFrame releases the frame and re-arms the decoder", "[decoder]")
+{
   BigDecoder decoder;
 
   feed(decoder, "!1;");
@@ -87,7 +95,8 @@ TEST_CASE("ClearFrame releases the frame and re-arms the decoder", "[decoder]") 
   REQUIRE(std::strcmp(decoder.FrameData(), "2") == 0);
 }
 
-TEST_CASE("ProcessByte is ignored while a frame is ready", "[decoder]") {
+TEST_CASE("ProcessByte is ignored while a frame is ready", "[decoder]")
+{
   BigDecoder decoder;
 
   feed(decoder, "!1;");
@@ -104,7 +113,8 @@ TEST_CASE("ProcessByte is ignored while a frame is ready", "[decoder]") {
   REQUIRE(std::strcmp(decoder.FrameData(), "next") == 0);
 }
 
-TEST_CASE("Frame of exactly capacity-1 characters survives intact", "[decoder][buffer]") {
+TEST_CASE("Frame of exactly capacity-1 characters survives intact", "[decoder][buffer]")
+{
   TinyDecoder decoder; // 8-byte buffer, max intact frame 7 chars
 
   feed(decoder, "!1234567;");
@@ -117,7 +127,8 @@ TEST_CASE("Frame of exactly capacity-1 characters survives intact", "[decoder][b
 // An over-long frame is dropped, never delivered corrupted: the excess
 // characters are swallowed until the end marker, and framing resumes with
 // the next start marker.
-TEST_CASE("Over-long frame is dropped and framing resumes", "[decoder][buffer]") {
+TEST_CASE("Over-long frame is dropped and framing resumes", "[decoder][buffer]")
+{
   TinyDecoder decoder;
 
   feed(decoder, "!12345678901234,1;");
@@ -132,7 +143,8 @@ TEST_CASE("Over-long frame is dropped and framing resumes", "[decoder][buffer]")
 
 // Known quirk: inside a frame, a second start marker is not special — it is
 // just another payload character.
-TEST_CASE("Start marker inside a frame is appended as data", "[decoder]") {
+TEST_CASE("Start marker inside a frame is appended as data", "[decoder]")
+{
   BigDecoder decoder;
 
   feed(decoder, "!1!2;");
@@ -141,7 +153,8 @@ TEST_CASE("Start marker inside a frame is appended as data", "[decoder]") {
   REQUIRE(std::strcmp(decoder.FrameData(), "1!2") == 0);
 }
 
-TEST_CASE("Multiple frames decode back-to-back", "[decoder]") {
+TEST_CASE("Multiple frames decode back-to-back", "[decoder]")
+{
   BigDecoder decoder;
 
   feed(decoder, "!1,2;!3,4;!5;");
@@ -157,7 +170,8 @@ TEST_CASE("Multiple frames decode back-to-back", "[decoder]") {
   REQUIRE(std::strcmp(decoder.FrameData(), "5") == 0);
 }
 // A frame exceeding the buffer is dropped, never delivered as valid data.
-TEST_CASE("An over-long frame is dropped instead of delivered corrupted", "[decoder]") {
+TEST_CASE("An over-long frame is dropped instead of delivered corrupted", "[decoder]")
+{
   TinyDecoder decoder; // capacity 8: max intact payload is 7 characters
 
   // 9-character payload overflows the buffer; the end marker must not

@@ -18,7 +18,8 @@
  * at a time with ProcessByte() and polls FrameReady(). While a frame is
  * ready, ProcessByte() is a no-op until ClearFrame() releases it.
  */
-class Framing {
+class Framing
+{
 public:
   Framing() = default;
   virtual ~Framing() = default;
@@ -53,6 +54,8 @@ public:
    */
   virtual uint32_t FrameLength() const = 0;
 
-  /** @brief Release a completed frame; the framing returns to its idle state */
+  /**
+  * @brief Release a completed frame; the framing returns to its idle state
+  */
   virtual void ClearFrame() = 0;
 };

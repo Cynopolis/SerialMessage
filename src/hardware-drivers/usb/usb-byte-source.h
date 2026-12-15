@@ -34,7 +34,9 @@ public:
   char read() override;
 
 private:
-  /** @brief The underlying transport. */
+  /**
+  * @brief The underlying transport.
+  */
   USBCDC &usbSerial;
 };
 

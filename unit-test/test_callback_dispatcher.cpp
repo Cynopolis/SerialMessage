@@ -10,13 +10,15 @@
 using SingleDispatcher = CallbackDispatcher<1>;
 using SmallDispatcher = CallbackDispatcher<2>;
 
-TEST_CASE("Dispatch invokes the handler registered for the message ID", "[dispatcher]") {
+TEST_CASE("Dispatch invokes the handler registered for the message ID", "[dispatcher]")
+{
   SmallDispatcher dispatcher;
   int callCount = 0;
   int32_t seenFirstArg = 0;
 
   // Capturing lambdas are the reason handlers are std::function.
-  dispatcher.Register(Callback{128, [&callCount, &seenFirstArg](const ArgsResult &result) {
+  dispatcher.Register(Callback{128, [&callCount, &seenFirstArg](const ArgsResult &result)
+                               {
                                  callCount++;
                                  seenFirstArg = result.size() > 0 ? result[0] : 0;
                                }});
@@ -29,7 +31,8 @@ TEST_CASE("Dispatch invokes the handler registered for the message ID", "[dispat
   REQUIRE(dispatcher.Count() == 1);
 }
 
-TEST_CASE("Non-matching message IDs are not dispatched", "[dispatcher]") {
+TEST_CASE("Non-matching message IDs are not dispatched", "[dispatcher]")
+{
   SmallDispatcher dispatcher;
   int callCount = 0;
   dispatcher.Register(Callback{128, [&callCount](const ArgsResult &) { callCount++; }});
@@ -40,7 +43,8 @@ TEST_CASE("Non-matching message IDs are not dispatched", "[dispatcher]") {
   REQUIRE(callCount == 0);
 }
 
-TEST_CASE("Every handler for a matching ID fires", "[dispatcher]") {
+TEST_CASE("Every handler for a matching ID fires", "[dispatcher]")
+{
   CallbackDispatcher<4> dispatcher;
   int firstHandlerCalls = 0;
   int secondHandlerCalls = 0;
@@ -57,7 +61,8 @@ TEST_CASE("Every handler for a matching ID fires", "[dispatcher]") {
   REQUIRE(secondHandlerCalls == 1);
 }
 
-TEST_CASE("Registration fails once the table is full", "[dispatcher]") {
+TEST_CASE("Registration fails once the table is full", "[dispatcher]")
+{
   SingleDispatcher dispatcher;
   int callCount = 0;
 
@@ -75,7 +80,8 @@ TEST_CASE("Registration fails once the table is full", "[dispatcher]") {
   REQUIRE(callCount == 1);
 }
 
-TEST_CASE("A handler with no function is skipped, not called", "[dispatcher]") {
+TEST_CASE("A handler with no function is skipped, not called", "[dispatcher]")
+{
   SingleDispatcher dispatcher;
 
   // A default-constructed handler must not crash the pump.
@@ -85,12 +91,14 @@ TEST_CASE("A handler with no function is skipped, not called", "[dispatcher]") {
   REQUIRE_NOTHROW(dispatcher.Dispatch(args, 5));
 }
 
-TEST_CASE("Handlers persist across dispatches", "[dispatcher]") {
+TEST_CASE("Handlers persist across dispatches", "[dispatcher]")
+{
   SmallDispatcher dispatcher;
   int callCount = 0;
   dispatcher.Register(Callback{3, [&callCount](const ArgsResult &) { callCount++; }});
 
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < 3; i++)
+  {
     const int32_t args[] = {3};
     dispatcher.Dispatch(args, 3);
   }

@@ -22,14 +22,18 @@
 #include "message-parser.h"
 #include "messageable.h"
 
-namespace {
+namespace
+{
 /**
  * @brief A hand-written Messageable implementation that is NOT a
  * MessageParser. Consumers must be able to mix it with composed parsers.
  */
-class HandwrittenMessageable : public Messageable {
+class HandwrittenMessageable : public Messageable
+{
 public:
-  /** @brief Update the parser (always reports no data for this fake) */
+  /**
+  * @brief Update the parser (always reports no data for this fake)
+  */
   ParseResult Update() override { return ParseResult::NO_DATA; }
   /**
    * @brief Return a view of the args array
@@ -60,12 +64,15 @@ public:
   void SetArgs(int32_t value) { args[0] = value; }
 
 private:
-  /** @brief Storage for the single reported argument. */
+  /**
+  * @brief Storage for the single reported argument.
+  */
   std::array<int32_t, 4> args{};
 };
 } // namespace
 
-TEST_CASE("MessageParser is-a Messageable", "[messageable]") {
+TEST_CASE("MessageParser is-a Messageable", "[messageable]")
+{
   STATIC_REQUIRE(std::is_base_of<Messageable, MessageParser>::value);
   STATIC_REQUIRE(std::is_convertible<MessageParser *, Messageable *>::value);
 }
@@ -73,11 +80,13 @@ TEST_CASE("MessageParser is-a Messageable", "[messageable]") {
 // Consumers hold Messageable pointers to polymorphic objects, so deleting
 // through the base must be well-defined. Checked at compile time because
 // exercising it at runtime would require the banned heap.
-TEST_CASE("Messageable has a virtual destructor", "[messageable]") {
+TEST_CASE("Messageable has a virtual destructor", "[messageable]")
+{
   STATIC_REQUIRE(std::has_virtual_destructor<Messageable>::value);
 }
 
-TEST_CASE("Messageable works as a container type", "[messageable]") {
+TEST_CASE("Messageable works as a container type", "[messageable]")
+{
   LoopbackByteSource source;
   FrameDecoder<64> framing;
   TextArgsCodec<8, 64> codec;
@@ -96,7 +105,8 @@ TEST_CASE("Messageable works as a container type", "[messageable]") {
   REQUIRE(parsers[1]->Update() == ParseResult::NO_DATA);
 }
 
-TEST_CASE("Full parse and callback flow through a Messageable reference", "[messageable]") {
+TEST_CASE("Full parse and callback flow through a Messageable reference", "[messageable]")
+{
   static bool callbackFired = false;
   static int32_t seenFirstArg = 0;
   callbackFired = false;
@@ -109,7 +119,8 @@ TEST_CASE("Full parse and callback flow through a Messageable reference", "[mess
   MessageParser implementation(source, framing, codec, dispatcher);
   Messageable &parser = implementation;
 
-  REQUIRE(parser.RegisterCallback(Callback{128, +[](const ArgsResult &result) -> void {
+  REQUIRE(parser.RegisterCallback(Callback{128, +[](const ArgsResult &result) -> void
+                                           {
                                              seenFirstArg = result.size() > 0 ? result[0] : 0;
                                              callbackFired = true;
                                            }}));
