@@ -1,12 +1,12 @@
 /**
  * @file callback-dispatcher.h
- * @brief Dispatch layer: a fixed-size registration table that calls the
+ * @brief Dispatch layer: fixed-size registration tables that call the
  * right handlers when a decoded frame arrives.
  *
- * Extracted from Message::callCallback() (phase 3 of the
- * separation-of-concerns refactor). It knows nothing about framing or
- * decoding — it receives an already-decoded payload and matches it against
- * registered message IDs. MessageParser only knows the
+ * It knows nothing about framing or
+ * decoding — it receives an already-decoded payload and routes it. The
+ * argument channel matches handlers by message ID; the message channel
+ * matches by message type tag. MessageParser only knows the
  * Dispatcher interface, never a concrete table size.
  */
 #pragma once
@@ -44,13 +44,29 @@ public:
    * @param messageID the message ID the payload decodes to
    */
   virtual void Dispatch(const ArgsResult &result, int32_t messageID) = 0;
+
+  /**
+   * @brief Register a handler for message-style payloads
+   * @param callback the callback to register, built by MakeMessageCallback
+   * @return true if the callback was registered, false if the table is full
+   */
+  virtual bool RegisterMessageCallback(const MessageCallback &callback) = 0;
+
+  /**
+   * @brief Invoke every handler registered for the message's type
+   * @param message the decoded message, type-erased
+   * @param messageType the message's type tag
+   */
+  virtual void DispatchMessage(const void *message, const void *messageType) = 0;
 };
 
 /**
- * @brief Routes decoded results to handlers by message ID.
- * @tparam MAX_CALLBACKS capacity of the registration table.
+ * @brief Routes decoded results to handlers by message ID (arguments) and
+ * by message type tag (messages).
+ * @tparam MAX_CALLBACKS capacity of the argument registration table.
+ * @tparam MAX_MESSAGE_CALLBACKS capacity of the message registration table.
  */
-template <uint32_t MAX_CALLBACKS>
+template <uint32_t MAX_CALLBACKS, uint32_t MAX_MESSAGE_CALLBACKS = 0>
 class CallbackDispatcher : public Dispatcher
 {
 public:
@@ -101,10 +117,57 @@ public:
   }
 
   /**
-   * @brief Count the registered handlers
+   * @brief Count the registered argument handlers
    * @return the number of currently registered callbacks
    */
   uint32_t Count() const { return numRegisteredCallbacks; }
+
+  /**
+   * @brief Register a handler for message-style payloads
+   * @param callback the callback to register, built by MakeMessageCallback
+   * @return true if the callback was registered, false if the table is full
+   */
+  bool RegisterMessageCallback(const MessageCallback &callback) override
+  {
+    if (numRegisteredMessageCallbacks >= MAX_MESSAGE_CALLBACKS)
+    {
+      return false;
+    }
+    messageCallbacks[numRegisteredMessageCallbacks] = callback;
+    numRegisteredMessageCallbacks++;
+    return true;
+  }
+
+  /**
+   * @brief Invoke every handler registered for the message's type
+   * @param message the decoded message, type-erased
+   * @param messageType the message's type tag
+   */
+  void DispatchMessage(const void *message, const void *messageType) override
+  {
+    for (uint32_t i = 0; i < numRegisteredMessageCallbacks; i++)
+    {
+      // A nullptr tag accepts any message; otherwise only an exact tag
+      // match is invoked, so a handler never receives a message of a type
+      // it was not built for.
+      if (messageCallbacks[i].messageType == nullptr ||
+          messageCallbacks[i].messageType == messageType)
+      {
+        // A default-constructed MessageCallback has no handler; calling an
+        // empty std::function would throw, so skip it rather than crash.
+        if (messageCallbacks[i].handler)
+        {
+          messageCallbacks[i].handler(message);
+        }
+      }
+    }
+  }
+
+  /**
+   * @brief Count the registered message handlers
+   * @return the number of currently registered message callbacks
+   */
+  uint32_t CountMessageCallbacks() const { return numRegisteredMessageCallbacks; }
 
 private:
   /**
@@ -115,4 +178,12 @@ private:
   * @brief Number currently registered callbacks.
   */
   uint32_t numRegisteredCallbacks{0};
+  /**
+  * @brief Table of registered message callbacks.
+  */
+  std::array<MessageCallback, MAX_MESSAGE_CALLBACKS> messageCallbacks{};
+  /**
+  * @brief Number currently registered message callbacks.
+  */
+  uint32_t numRegisteredMessageCallbacks{0};
 };

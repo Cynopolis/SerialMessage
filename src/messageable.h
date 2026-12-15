@@ -18,10 +18,12 @@
 */
 enum class ParseResult : uint8_t
 {
-  NO_DATA,       ///< no complete frame arrived this pump
-  OK,            ///< a frame decoded to one or more arguments
-  EMPTY_PAYLOAD, ///< a frame decoded to zero arguments
-  TOO_MANY_ARGS  ///< a frame exceeded the codec's argument capacity
+  NO_DATA,         ///< no complete frame arrived this pump
+  OK,              ///< a frame decoded and dispatched successfully
+  EMPTY_PAYLOAD,   ///< a frame decoded to zero arguments
+  TOO_MANY_ARGS,   ///< a frame exceeded the codec's argument capacity
+  PARSE_ERROR,     ///< a frame arrived but the codec could not decode it
+  FRAME_TOO_LARGE  ///< a frame exceeded the codec's capacity
 };
 
 class Messageable
@@ -46,9 +48,9 @@ public:
   /**
    * @brief Return a view of the args of the most recent frame
    *
-   * Text-payload specific: a protobuf-backed parser may expose its message
-   * through a different accessor instead. Valid until the next Update()
-   * that decodes a frame.
+   * Text-payload specific: a parser with a message-style codec exposes its
+   * decoded message through a different accessor instead. Valid until the
+   * next Update() that decodes a frame.
    * @return a view over the args array
    */
   virtual std::span<const int32_t> GetArgs() = 0;

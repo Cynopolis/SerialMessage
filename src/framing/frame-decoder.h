@@ -3,10 +3,8 @@
  * @brief Marker-delimited text framing: turns a raw byte stream into
  * complete frames delimited by the start ('!') and end (';') markers.
  *
- * The Framing implementation extracted from the old monolithic
- * Message template (phase 1 of the separation-of-concerns refactor). It
- * owns the receive buffer and nothing else — no parsing, no dispatch, no
- * knowledge of where the bytes come from. The caller feeds characters one
+ * It owns the receive buffer and nothing else — no parsing, no dispatch, no
+ * knowledge of where the bytes come from. The caller feeds bytes one
  * at a time with ProcessByte() and polls FrameReady(); MessageParser drives
  * it from its ByteSource.
  */
@@ -14,6 +12,7 @@
 
 #include "framing/framing.h"
 
+#include <array>
 #include <cstdint>
 
 /**
@@ -59,53 +58,28 @@ public:
   /**
    * @brief Feed one byte into the state machine.
    *
-   * While COMPLETE this is a no-op: the facade stops feeding once
+   * While COMPLETE this is a no-op: the parser stops feeding once
    * FrameReady() is true, so leftover stream bytes stay in the source for
-   * the next pump (preserving the old readSerial() guard semantics).
+   * the next pump.
    *
    * @param character the next byte from the stream
    */
-  void ProcessByte(char character) override
+  void ProcessByte(uint8_t character) override
   {
-    if (state == State::RECEIVING)
+    switch (state)
     {
-      if (character == END_MARKER)
-      {
-        buffer[bufferIndex] = '\0'; // terminate the frame
-        frameLength = bufferIndex;
-        bufferIndex = 0;
-        state = State::COMPLETE;
-      }
-      else if (bufferIndex >= FRAME_CAPACITY - 1)
-      {
-        // No room left for this character plus the NUL terminator the end
-        // marker needs. The old behavior overwrote the last slot on every
-        // excess character, delivering a silently corrupted frame; dropping
-        // the whole frame keeps bad data out of the parser.
-        state = State::OVERLONG;
-      }
-      else
-      {
-        buffer[bufferIndex] = character;
-        bufferIndex++;
-      }
-    }
-    else if (state == State::IDLE)
-    {
-      if (character == START_MARKER)
-      {
-        state = State::RECEIVING;
-      }
-    }
-    else if (state == State::OVERLONG)
-    {
-      // Swallow the rest of the discarded frame so the next start marker
-      // is honored.
-      if (character == END_MARKER)
-      {
-        bufferIndex = 0;
-        state = State::IDLE;
-      }
+    case State::IDLE:
+      processIdleByte(character);
+      break;
+    case State::RECEIVING:
+      processFrameByte(character);
+      break;
+    case State::OVERLONG:
+      processOverlongByte(character);
+      break;
+    case State::COMPLETE:
+      // No-op: the parser stops feeding until ClearFrame() releases it.
+      break;
     }
   }
 
@@ -117,9 +91,11 @@ public:
 
   /**
    * @brief Access the completed frame contents.
-   * @return NUL-terminated frame data (valid while FrameReady())
+   * @return the frame bytes (valid while FrameReady(); read FrameLength()
+   * bytes — the marker-delimited text format is ASCII by convention, but the
+   * framing layer itself carries opaque bytes)
    */
-  const char *FrameData() const override { return buffer; }
+  const uint8_t *FrameData() const override { return buffer.data(); }
 
   /**
    * @brief Measure the completed frame.
@@ -134,9 +110,70 @@ public:
 
 private:
   /**
+   * @brief Handle one byte received while IDLE
+   *
+   * Only the start marker is meaningful here; every other byte is
+   * ignored until a frame begins.
+   * @param character the next byte from the stream
+   */
+  void processIdleByte(uint8_t character)
+  {
+    if (character == START_MARKER)
+    {
+      state = State::RECEIVING;
+    }
+  }
+
+  /**
+   * @brief Handle one byte received while RECEIVING
+   *
+   * The end marker completes the frame; a byte with no room left in the
+   * buffer drops the whole frame; anything else is appended.
+   * @param character the next byte from the stream
+   */
+  void processFrameByte(uint8_t character)
+  {
+    if (character == END_MARKER)
+    {
+      buffer[bufferIndex] = '\0'; // terminate the frame
+      frameLength = bufferIndex;
+      bufferIndex = 0;
+      state = State::COMPLETE;
+    }
+    else if (bufferIndex >= FRAME_CAPACITY - 1)
+    {
+      // No room left for this character plus the terminator the end
+      // marker needs. Dropping the whole frame keeps bad data out of
+      // the parser.
+      state = State::OVERLONG;
+    }
+    else
+    {
+      buffer[bufferIndex] = character;
+      bufferIndex++;
+    }
+  }
+
+  /**
+   * @brief Handle one byte received while OVERLONG
+   *
+   * Swallow the rest of the discarded frame so the next start marker
+   * is honored.
+   * @param character the next byte from the stream
+   */
+  void processOverlongByte(uint8_t character)
+  {
+    if (character == END_MARKER)
+    {
+      bufferIndex = 0;
+      state = State::IDLE;
+    }
+  }
+
+  /**
   * @brief Storage for the frame currently being received.
   */
-  char buffer[FRAME_CAPACITY];
+  std::array<uint8_t, FRAME_CAPACITY> buffer{};
   /**
   * @brief Write position within buffer; never reaches FRAME_CAPACITY - 1.
   */

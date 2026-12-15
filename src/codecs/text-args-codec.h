@@ -3,10 +3,8 @@
  * @brief Text payload codec: decodes frames of the form "aaa,bbb,ccc" into
  * a fixed array of int32 arguments.
  *
- * The payload-decoding logic extracted from Message::parseData() (phase 2
- * of the separation-of-concerns refactor), now behind the PayloadCodec
- * interface so a ProtobufCodec can slot in beside it. It owns its scratch
- * buffer because strtok() destroys the frame in place.
+ * The PayloadCodec implementation for comma-separated text frames.
+ * It owns its scratch buffer because strtok() destroys the frame in place.
  */
 #pragma once
 
@@ -21,16 +19,15 @@
 /**
  * @brief Decodes comma-separated int32 text payloads.
  *
- * Preserves the historic strtok() behaviors: consecutive commas are
- * collapsed ("1,,2" yields two arguments) and non-numeric tokens parse via
- * the strtol-based atoi() equivalent (so "1!2" yields 1). Tokens that do not
- * fit an int32 saturate at INT32_MAX / INT32_MIN instead of invoking
- * atoi()'s undefined overflow behavior.
+ * Consecutive commas are collapsed ("1,,2" yields two arguments) and
+ * non-numeric tokens parse via the strtol-based atoi() equivalent (so
+ * "1!2" yields 1). Tokens that do not fit an int32 saturate at
+ * INT32_MAX / INT32_MIN instead of invoking atoi()'s undefined overflow
+ * behavior.
  *
- * @tparam MAX_ARGS maximum number of arguments retained. Unlike the
- * original parseData(), a frame with more arguments than this does NOT
- * overflow: decoding stops at the capacity and returns
- * DecodeStatus::TOO_MANY_ARGS, keeping the arguments parsed so far.
+ * @tparam MAX_ARGS maximum number of arguments retained. A frame with more
+ * arguments than this does NOT overflow: decoding stops at the capacity and
+ * returns DecodeStatus::TOO_MANY_ARGS, keeping the arguments parsed so far.
  * @tparam MAX_FRAME_LENGTH capacity of the internal scratch buffer; must be
  * at least as large as the longest frame the framing layer can produce.
  */
@@ -48,23 +45,25 @@ public:
   TextArgsCodec &operator=(TextArgsCodec &&) = delete;
 
   /**
-   * @brief Decode a NUL-terminated frame into the arguments array.
+   * @brief Decode a frame into the arguments array.
    * @param frame frame contents (without the framing markers)
-   * @param length number of characters in the frame
+   * @param length number of bytes in the frame
    * @return DecodeStatus::OK, or TOO_MANY_ARGS if the frame exceeds capacity
    */
-  DecodeStatus Decode(const char *frame, uint32_t length) override
+  DecodeStatus Decode(const uint8_t *frame, uint32_t length) override
   {
-    // strtok() replaces commas with \0, so work on a private copy.
+    // strtok() replaces commas with \0, so work on a private copy. Text
+    // frames are ASCII by convention, so reinterpreting the opaque frame
+    // bytes as char for the tokenizer is safe.
     if (length >= MAX_FRAME_LENGTH)
     {
       length = MAX_FRAME_LENGTH - 1; // defensive clamp; the framing never exceeds
     }
-    memcpy(scratch, frame, length);
+    memcpy(scratch.data(), frame, length);
     scratch[length] = '\0';
 
     populatedArguments = 0;
-    char *token = strtok(scratch, ","); // get the first part
+    char *token = strtok(scratch.data(), ","); // get the first part
     while (token != nullptr)
     {
       if (populatedArguments >= MAX_ARGS)
@@ -80,8 +79,6 @@ public:
 
   /**
    * @brief The message ID convention: the first parsed argument.
-   * Returns 0 for an empty frame (the original code read an
-   * indeterminate arguments[0] here; this is a deliberate hardening).
    * @return the first parsed argument, or 0 for an empty frame
    */
   int32_t MessageId() const override { return populatedArguments > 0 ? arguments[0] : 0; }
@@ -125,7 +122,7 @@ private:
   /**
   * @brief Scratch copy of the frame; strtok() destroys its input.
   */
-  char scratch[MAX_FRAME_LENGTH];
+  std::array<char, MAX_FRAME_LENGTH> scratch{};
   /**
   * @brief Storage for the decoded arguments.
   */

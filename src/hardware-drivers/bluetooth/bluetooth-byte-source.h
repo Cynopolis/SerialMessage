@@ -39,7 +39,7 @@ public:
    * @brief Read the next byte from the Bluetooth link
    * @return the next byte; only valid after available() returned true
    */
-  char read() override;
+  uint8_t read() override;
 
 private:
   /**
