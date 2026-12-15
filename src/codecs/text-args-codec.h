@@ -3,10 +3,8 @@
  * @brief Text payload codec: decodes frames of the form "aaa,bbb,ccc" into
  * a fixed array of int32 arguments.
  *
- * The payload-decoding logic extracted from Message::parseData() (phase 2
- * of the separation-of-concerns refactor), now behind the PayloadCodec
- * interface so a ProtobufCodec can slot in beside it. It owns its scratch
- * buffer because strtok() destroys the frame in place.
+ * The PayloadCodec implementation for comma-separated text frames.
+ * It owns its scratch buffer because strtok() destroys the frame in place.
  */
 #pragma once
 
@@ -21,16 +19,15 @@
 /**
  * @brief Decodes comma-separated int32 text payloads.
  *
- * Preserves the historic strtok() behaviors: consecutive commas are
- * collapsed ("1,,2" yields two arguments) and non-numeric tokens parse via
- * the strtol-based atoi() equivalent (so "1!2" yields 1). Tokens that do not
- * fit an int32 saturate at INT32_MAX / INT32_MIN instead of invoking
- * atoi()'s undefined overflow behavior.
+ * Consecutive commas are collapsed ("1,,2" yields two arguments) and
+ * non-numeric tokens parse via the strtol-based atoi() equivalent (so
+ * "1!2" yields 1). Tokens that do not fit an int32 saturate at
+ * INT32_MAX / INT32_MIN instead of invoking atoi()'s undefined overflow
+ * behavior.
  *
- * @tparam MAX_ARGS maximum number of arguments retained. Unlike the
- * original parseData(), a frame with more arguments than this does NOT
- * overflow: decoding stops at the capacity and returns
- * DecodeStatus::TOO_MANY_ARGS, keeping the arguments parsed so far.
+ * @tparam MAX_ARGS maximum number of arguments retained. A frame with more
+ * arguments than this does NOT overflow: decoding stops at the capacity and
+ * returns DecodeStatus::TOO_MANY_ARGS, keeping the arguments parsed so far.
  * @tparam MAX_FRAME_LENGTH capacity of the internal scratch buffer; must be
  * at least as large as the longest frame the framing layer can produce.
  */
@@ -82,8 +79,6 @@ public:
 
   /**
    * @brief The message ID convention: the first parsed argument.
-   * Returns 0 for an empty frame (the original code read an
-   * indeterminate arguments[0] here; this is a deliberate hardening).
    * @return the first parsed argument, or 0 for an empty frame
    */
   int32_t MessageId() const override { return populatedArguments > 0 ? arguments[0] : 0; }

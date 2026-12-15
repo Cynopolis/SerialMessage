@@ -42,8 +42,7 @@ ParseResult MessageParser::Update()
     framing.ClearFrame();
     if (status == DecodeStatus::TOO_MANY_ARGS)
     {
-      // Dropped frames report their reason instead of silently truncating
-      // (the original code wrote out of bounds here; see the refactor plan).
+      // Dropped frames report their reason instead of silently truncating.
       outcome = ParseResult::TOO_MANY_ARGS;
       continue;
     }

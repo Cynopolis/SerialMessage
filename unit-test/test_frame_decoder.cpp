@@ -1,7 +1,6 @@
 /**
  * @file test_frame_decoder.cpp
- * @brief Direct tests for the FrameDecoder framing layer, extracted from
- * Message::readSerial() in phase 1 of the separation-of-concerns refactor.
+ * @brief Direct tests for the FrameDecoder framing layer.
  *
  * These tests pin the decoder's contract in isolation (bytes in, frames
  * out); the facade-level behavior stays covered by test_message_parser.cpp.

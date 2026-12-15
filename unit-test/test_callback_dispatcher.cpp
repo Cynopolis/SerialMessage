@@ -1,7 +1,6 @@
 /**
  * @file test_callback_dispatcher.cpp
- * @brief Direct tests for the CallbackDispatcher layer, extracted from
- * Message::callCallback() in phase 3 of the separation-of-concerns refactor.
+ * @brief Direct tests for the CallbackDispatcher layer.
  */
 #include <catch2/catch_test_macros.hpp>
 

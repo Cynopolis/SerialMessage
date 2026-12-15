@@ -2,10 +2,9 @@
  * @file byte-source.h
  * @brief Transport layer interface: a readable stream of bytes.
  *
- * This is the seam between hardware drivers and the parser (phase 4 of the
- * separation-of-concerns refactor). Drivers stop inheriting from
- * Message<...> and become small ByteSource adapters over their transport;
- * the facade pulls bytes through this interface.
+ * This is the seam between hardware drivers and the parser: drivers are
+ * small ByteSource adapters over their transport, and the parser pulls
+ * bytes through this interface.
  */
 #pragma once
 

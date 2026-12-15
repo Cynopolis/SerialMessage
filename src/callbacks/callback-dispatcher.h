@@ -3,8 +3,7 @@
  * @brief Dispatch layer: a fixed-size registration table that calls the
  * right handlers when a decoded frame arrives.
  *
- * Extracted from Message::callCallback() (phase 3 of the
- * separation-of-concerns refactor). It knows nothing about framing or
+ * It knows nothing about framing or
  * decoding — it receives an already-decoded payload and matches it against
  * registered message IDs. MessageParser only knows the
  * Dispatcher interface, never a concrete table size.

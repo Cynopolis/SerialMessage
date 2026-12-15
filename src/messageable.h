@@ -46,9 +46,9 @@ public:
   /**
    * @brief Return a view of the args of the most recent frame
    *
-   * Text-payload specific: a protobuf-backed parser may expose its message
-   * through a different accessor instead. Valid until the next Update()
-   * that decodes a frame.
+   * Text-payload specific: a parser with a message-style codec exposes its
+   * decoded message through a different accessor instead. Valid until the
+   * next Update() that decodes a frame.
    * @return a view over the args array
    */
   virtual std::span<const int32_t> GetArgs() = 0;

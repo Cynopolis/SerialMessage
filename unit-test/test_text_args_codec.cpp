@@ -1,10 +1,9 @@
 /**
  * @file test_text_args_codec.cpp
- * @brief Direct tests for the TextArgsCodec payload layer, extracted from
- * Message::parseData() in phase 2 of the separation-of-concerns refactor.
+ * @brief Direct tests for the TextArgsCodec payload layer.
  *
- * Pins the historic strtok()/atoi behaviors and the new too-many-args error
- * status (the original code wrote out of bounds in that case).
+ * Pins the strtok()/atoi parsing behaviors and the too-many-args error
+ * status.
  */
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
@@ -42,11 +41,10 @@ TEST_CASE("Empty frame decodes to zero args", "[codec]")
 
   REQUIRE(codec.Decode(frameBytes(""), 0) == DecodeStatus::OK);
   REQUIRE(codec.Args().size() == 0);
-  REQUIRE(codec.MessageId() == 0); // hardened: old code read args[0] garbage
+  REQUIRE(codec.MessageId() == 0);
 }
 
-// Historic strtok() behavior, pinned by design: consecutive commas collapse,
-// so ",1,2" yields two args, not three.
+// Consecutive commas collapse, so ",1,2" yields two args, not three.
 TEST_CASE("Consecutive commas are collapsed", "[codec]")
 {
   BigCodec codec;
@@ -61,7 +59,7 @@ TEST_CASE("Non-numeric tokens parse via atoi prefix semantics", "[codec]")
 {
   BigCodec codec;
 
-  // atoi("1!2") == 1: digits up to the first non-digit win. Historic quirk.
+  // atoi("1!2") == 1: digits up to the first non-digit win.
   REQUIRE(codec.Decode(frameBytes("1!2,7"), 5) == DecodeStatus::OK);
   REQUIRE(codec.Args().size() == 2);
   REQUIRE(codec.Args()[0] == 1);

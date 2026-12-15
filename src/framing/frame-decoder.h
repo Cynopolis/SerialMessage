@@ -3,10 +3,8 @@
  * @brief Marker-delimited text framing: turns a raw byte stream into
  * complete frames delimited by the start ('!') and end (';') markers.
  *
- * The Framing implementation extracted from the old monolithic
- * Message template (phase 1 of the separation-of-concerns refactor). It
- * owns the receive buffer and nothing else — no parsing, no dispatch, no
- * knowledge of where the bytes come from. The caller feeds characters one
+ * It owns the receive buffer and nothing else — no parsing, no dispatch, no
+ * knowledge of where the bytes come from. The caller feeds bytes one
  * at a time with ProcessByte() and polls FrameReady(); MessageParser drives
  * it from its ByteSource.
  */
@@ -59,9 +57,9 @@ public:
   /**
    * @brief Feed one byte into the state machine.
    *
-   * While COMPLETE this is a no-op: the facade stops feeding once
+   * While COMPLETE this is a no-op: the parser stops feeding once
    * FrameReady() is true, so leftover stream bytes stay in the source for
-   * the next pump (preserving the old readSerial() guard semantics).
+   * the next pump.
    *
    * @param character the next byte from the stream
    */
@@ -78,10 +76,9 @@ public:
       }
       else if (bufferIndex >= FRAME_CAPACITY - 1)
       {
-        // No room left for this character plus the NUL terminator the end
-        // marker needs. The old behavior overwrote the last slot on every
-        // excess character, delivering a silently corrupted frame; dropping
-        // the whole frame keeps bad data out of the parser.
+        // No room left for this character plus the terminator the end
+        // marker needs. Dropping the whole frame keeps bad data out of
+        // the parser.
         state = State::OVERLONG;
       }
       else

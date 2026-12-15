@@ -3,12 +3,10 @@
  * @brief The public facade: composes the framing, payload, and dispatch
  * layers over a ByteSource and implements Messageable.
  *
- * This replaces the old monolithic Message<...> template (phases 1-5 of the
- * separation-of-concerns refactor) and the intermediate templated
- * MessageParser. The parser is composed at construction: the caller owns a
+ * The parser is composed at construction: the caller owns a
  * ByteSource, a Framing, a PayloadCodec, and a
- * Dispatcher, and passes them in by reference. Swapping the
- * text codec for a protobuf one changes nothing in this class.
+ * Dispatcher, and passes them in by reference. The parser only knows
+ * these interfaces, never a concrete composition.
  */
 #pragma once
 

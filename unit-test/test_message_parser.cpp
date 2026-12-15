@@ -6,9 +6,7 @@
  * The parser is composed from its layers (framing, codec, dispatcher), so
  * each test builds a fixture holding the collaborator objects and the
  * parser over them. These tests pin the parser's current documented (and,
- * where noted, quirky) behavior. Flag-based consumption (IsNewData/
- * ClearNewData) was retired in phase 5: Update()'s return value is now the
- * consumption signal.
+ * where noted, quirky) behavior.
  */
 #include <catch2/catch_test_macros.hpp>
 
@@ -155,8 +153,7 @@ TEST_CASE("Empty payload reports EMPTY_PAYLOAD with zero args", "[parser]")
   REQUIRE(fixture.parser.GetPopulatedArgs() == 0);
 }
 
-// Historic strtok() behavior, pinned by design: consecutive commas collapse,
-// so "!,,1,2;" yields two args, not three.
+// Consecutive commas collapse, so "!,,1,2;" yields two args, not three.
 TEST_CASE("Consecutive commas are collapsed by strtok", "[parser]")
 {
   DefaultParserFixture fixture;
@@ -259,9 +256,7 @@ TEST_CASE("Callbacks persist and fire on every matching message", "[callback]")
   CallbackRecorder::active = nullptr;
 }
 
-// Phase-2 overflow fix, now surfaced through the API: a frame with more args
-// than the codec's capacity is dropped and reported, instead of the original
-// out-of-bounds write.
+// A frame with more args than the codec's capacity is dropped and reported.
 TEST_CASE("Frame with too many args reports TOO_MANY_ARGS and is dropped", "[parser][codec]")
 {
   CallbackRecorder recorder;
