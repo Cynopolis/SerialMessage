@@ -1,10 +1,11 @@
 /**
- * Minimal ESP-IDF demo for the SerialMessage core parser.
+ * ESP-IDF demo for the SerialMessage text command layout ("!id,arg,arg;").
  *
- * The core parser is pure C++ and needs no hardware, so this demo feeds a
- * message through it directly. The hardware ByteSource adapters in
- * src/hardware-drivers are not used here (see the project CMakeLists.txt
- * for how to enable them).
+ * A CSV-style frame is fed through the pipeline: LoopbackByteSource ->
+ * FrameDecoder -> TextArgsCodec -> message-ID dispatch. The core parser is
+ * pure C++ and needs no hardware, so this demo feeds a message through it
+ * directly. The hardware ByteSource adapters in src/hardware-drivers are not
+ * used here (see the project CMakeLists.txt for how to enable them).
  */
 #include <cinttypes>
 #include <cstdint>

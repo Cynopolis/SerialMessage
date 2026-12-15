@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package sensor;
+
+message Reading {
+  int32 value = 1;
+  float scale = 2;
+}

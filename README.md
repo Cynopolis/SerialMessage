@@ -128,7 +128,10 @@ target_link_libraries(app PRIVATE SerialMessage::message-parser)
 
 ### ESP-IDF component
 
-`idf_component.yml` at the repository root makes this an ESP-IDF managed component (name: `serial-message`). The root `CMakeLists.txt` detects component mode and registers the core parser, which is pure C++20 (`std::span`) with no IDF dependencies. See `examples/idf-dev-project` for a development project that builds against the repository via `EXTRA_COMPONENT_DIRS`.
+`idf_component.yml` at the repository root makes this an ESP-IDF managed component (name: `serial-message`). The root `CMakeLists.txt` detects component mode and registers the core parser, which is pure C++20 (`std::span`) with no IDF dependencies. Two demo projects build against the repository via `EXTRA_COMPONENT_DIRS`:
+
+- `examples/csv-demo` — the text command layout (`!id,arg,arg;`) through `FrameDecoder` + `TextArgsCodec`.
+- `examples/protobuf-demo` — the binary path: `LengthPrefixedFraming` + `ProtobufCodec` + type-tagged dispatch (fetches the Embedded Proto headers on first configure).
 
 The Arduino-based hardware drivers in `src/hardware-drivers` are only compiled when the application project passes `-DSERIALMESSAGE_BUILD_HARDWARE_DRIVERS=ON` and provides the Arduino core (e.g. `espressif/arduino-esp32`) as its own dependency.
 
