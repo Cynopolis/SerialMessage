@@ -21,15 +21,10 @@ if(SERIALMESSAGE_BUILD_TESTS)
         test_message_parser.cpp
         test_messageable.cpp
         test_text_args_codec.cpp
-        test_telnet_byte_source.cpp
     )
 
     target_compile_features(serialmessage-tests PRIVATE cxx_std_17)
-    target_include_directories(serialmessage-tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/../src
-        ${CMAKE_CURRENT_SOURCE_DIR}/../src/hardware-drivers/telnet
-        ${CMAKE_CURRENT_SOURCE_DIR}/arduino-fake
-    )
+    target_include_directories(serialmessage-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
     target_link_libraries(serialmessage-tests PRIVATE Catch2::Catch2WithMain)
 
     include(CTest)

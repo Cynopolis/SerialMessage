@@ -18,7 +18,6 @@ url: https://github.com/Cynopolis/SerialMessage
 #   dependencies:
 #     espressif/arduino-esp32: ">=3.0.0"   # Arduino.h, HardwareSerial,
 #                                          # BluetoothSerial, USBCDC
-#     frozen-eye/esp_telnet: "^0.0.2"      # ESPTelnet.h (telnet driver)
 #
 # Note: the bluetooth driver requires a target with Classic Bluetooth, and
 # the usb driver requires a target with a USB-OTG peripheral.

@@ -12,7 +12,7 @@ if(COMMAND idf_component_register)
     # The Arduino-based hardware drivers opt in via
     # -DSERIALMESSAGE_BUILD_HARDWARE_DRIVERS=ON, matching the README and
     # idf_component.yml: they are only compiled when the application project
-    # provides the Arduino core (and esp-telnet for the telnet driver).
+    # provides the Arduino core.
     set(DRIVER_INCLUDE_DIRS "")
     if(SERIALMESSAGE_BUILD_HARDWARE_DRIVERS)
         file(GLOB_RECURSE DRIVER_SRCS "src/hardware-drivers/*.cpp")

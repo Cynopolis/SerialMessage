@@ -12,7 +12,7 @@ All messages must also begin with an `!` and end with an `;`.
 
 ## Usage
 
-A parser is composed at compile time from a byte source (the transport) and the parsing layers. Hardware adapters implement the `ByteSource` interface: `SerialByteSource`, `BluetoothByteSource`, `UsbByteSource`, and `TelnetByteSource`.
+A parser is composed at compile time from a byte source (the transport) and the parsing layers. Hardware adapters implement the `ByteSource` interface: `SerialByteSource`, `BluetoothByteSource`, and `UsbByteSource`.
 
 ```cpp
 #include "message-parser.h"
@@ -49,8 +49,6 @@ The template parameters choose how much memory is statically allocated to one pa
 
 Code that only needs to pump and dispatch can hold `Messageable` pointers or references instead of naming the template parameters; the concrete `MessageParser` is only needed for construction.
 
-For `TelnetByteSource`, wire the ESPTelnet input callback to `SetString()` so received text is staged for the parser's `Update()` pump. `SetString()` copies the text into an internal staging buffer (default 256 bytes; `TelnetByteSource<STAGE_CAPACITY>` raises the limit), so the caller's storage need not outlive the call. See the header for details.
-
 ## Packaging
 
 The repository is packaged for three ecosystems:
@@ -60,8 +58,8 @@ The repository is packaged for three ecosystems:
 `library.json` (PlatformIO registry) is kept in sync at the repository
 root (see the `VERSION` file and `scripts/sync_version.py`). Only the core
 parser is built: the `srcFilter` excludes `src/hardware-drivers` (the
-Arduino-based adapters need platform-specific headers like `ESPTelnet.h`);
-include them yourself if your platform provides them. In a
+Arduino-based adapters need platform-specific headers); include them
+yourself if your platform provides them. In a
 PlatformIO project:
 
 ```ini
@@ -90,7 +88,7 @@ target_link_libraries(app PRIVATE SerialMessage::message-intf)
 
 `idf_component.yml` at the repository root makes this an ESP-IDF managed component (name: `serial-message`). The root `CMakeLists.txt` detects component mode and registers the core parser, which is pure C++11 with no IDF dependencies. See `examples/idf-dev-project` for a development project that builds against the repository via `EXTRA_COMPONENT_DIRS`.
 
-The Arduino-based hardware drivers in `src/hardware-drivers` are only compiled when the application project passes `-DSERIALMESSAGE_BUILD_HARDWARE_DRIVERS=ON` and provides the Arduino core (e.g. `espressif/arduino-esp32`) and, for the telnet driver, an esp-telnet component as its own dependencies.
+The Arduino-based hardware drivers in `src/hardware-drivers` are only compiled when the application project passes `-DSERIALMESSAGE_BUILD_HARDWARE_DRIVERS=ON` and provides the Arduino core (e.g. `espressif/arduino-esp32`) as its own dependency.
 
 ## Unit Tests
 
