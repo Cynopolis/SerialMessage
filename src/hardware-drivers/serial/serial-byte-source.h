@@ -46,8 +46,3 @@ private:
   */
   uint32_t baudRate;
 };
-
-#ifndef SERIAL_BYTE_SOURCE_H_
-#define SERIAL_BYTE_SOURCE_H_
-#include "serial-byte-source.cpp"
-#endif // SERIAL_BYTE_SOURCE_H_

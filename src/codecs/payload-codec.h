@@ -3,7 +3,7 @@
  * @brief Argument payload codec: frames decoded into int32 arguments.
  *
  * PayloadCodec is the argument-style specialization of FrameCodec: it adds
- * the int32 argument view (TextArgsCodec decodes "!128,4096;"-style text
+ * the int32 argument view (CsvCodec decodes "!128,4096;"-style text
  * into it). Codecs that decode structured messages instead of flat argument
  * lists implement FrameCodec directly and expose the payload through its
  * message channel.
@@ -17,9 +17,6 @@
 
 /**
  * @brief A payload codec decoding frames into int32 arguments.
- *
- * Implementations own their storage; decoded values are exposed as views
- * valid until the next Decode() call.
  */
 class PayloadCodec : public FrameCodec
 {

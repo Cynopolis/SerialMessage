@@ -10,24 +10,13 @@
  */
 #pragma once
 
-#include <cstdint>
+#include "messageable.h"
 
-/**
- * @brief Result of decoding a frame.
- */
-enum class DecodeStatus
-{
-  OK,              ///< frame decoded (possibly to an empty payload)
-  TOO_MANY_ARGS,   ///< frame exceeded the codec's argument capacity; stopped
-  PARSE_ERROR,     ///< frame arrived but could not be decoded (malformed)
-  FRAME_TOO_LARGE  ///< frame exceeded the codec's capacity
-};
+#include <cstdint>
+#include <span>
 
 /**
  * @brief A payload codec decoding frames into typed payloads.
- *
- * Implementations own their storage; decoded values are exposed as views
- * valid until the next Decode() call.
  */
 class FrameCodec
 {
@@ -43,11 +32,10 @@ public:
 
   /**
    * @brief Decode a frame into this codec's payload
-   * @param frame frame contents (without the framing markers)
-   * @param length number of bytes in the frame
-   * @return the DecodeStatus describing the outcome
+   * @param frame the frame contents (without the framing markers)
+   * @return the ParseResult describing the outcome
    */
-  virtual DecodeStatus Decode(const uint8_t *frame, uint32_t length) = 0;
+  virtual Messageable::ParseResult Decode(std::span<const uint8_t> frame) = 0;
 
   /**
    * @brief The message ID this frame routes to

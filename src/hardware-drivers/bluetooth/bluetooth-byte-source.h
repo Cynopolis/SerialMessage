@@ -51,8 +51,3 @@ private:
   */
   std::array<char, NAME_CAPACITY> bluetoothName{{}};
 };
-
-#ifndef BLUETOOTH_BYTE_SOURCE_H_
-#define BLUETOOTH_BYTE_SOURCE_H_
-#include "bluetooth-byte-source.cpp"
-#endif // BLUETOOTH_BYTE_SOURCE_H_

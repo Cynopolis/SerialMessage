@@ -22,7 +22,7 @@ if(SERIALMESSAGE_BUILD_TESTS)
         test_message_channel.cpp
         test_message_parser.cpp
         test_messageable.cpp
-        test_text_args_codec.cpp
+        test_csv_codec.cpp
     )
 
     add_executable(serialmessage-tests ${SERIALMESSAGE_TEST_SOURCES})

@@ -2,7 +2,7 @@
  * ESP-IDF demo for the SerialMessage text command layout ("!id,arg,arg;").
  *
  * A CSV-style frame is fed through the pipeline: LoopbackByteSource ->
- * FrameDecoder -> TextArgsCodec -> message-ID dispatch. The core parser is
+ * FrameDecoder -> CsvCodec -> message-ID dispatch. The core parser is
  * pure C++ and needs no hardware, so this demo feeds a message through it
  * directly. The hardware ByteSource adapters in src/hardware-drivers are not
  * used here (see the project CMakeLists.txt for how to enable them).
@@ -12,8 +12,8 @@
 #include <cstdio>
 
 #include "byte-source.h"
-#include "callbacks/callback-dispatcher.h"
-#include "codecs/text-args-codec.h"
+#include "callbacks/sized-callback-dispatcher.h"
+#include "codecs/csv-codec.h"
 #include "framing/frame-decoder.h"
 #include "message-parser.h"
 #include "messageable.h"
@@ -55,27 +55,32 @@ private:
   uint32_t index{0};
 };
 
+/**
+ * @brief Application entry point: feeds one text frame through the pipeline
+ * and prints whatever the handler dispatch produces.
+ */
 extern "C" void app_main(void)
 {
   LoopbackByteSource source;
   FrameDecoder<64> framing;
-  TextArgsCodec<8, 64> codec;
-  CallbackDispatcher<1> dispatcher;
+  CsvCodec<8, 64> codec;
+  SizedCallbackDispatcher<1> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 
-  source.Feed("!128,4096,-1;");
-  ParseResult result = parser.Update();
+  // The callback is the only consumer of the decoded args: it receives the
+  // payload by reference as the frame is dispatched.
+  parser.RegisterCallback(callbacks::Callback{128, [](const callbacks::ArgsResult &args)
+                          {
+                            std::printf("received %zu args:", args.size());
+                            for (const int32_t arg : args)
+                            {
+                              std::printf(" %" PRId32, arg);
+                            }
+                            std::printf("\n");
+                          }});
 
-  if (result == ParseResult::OK)
-  {
-    std::printf("received %" PRIu32 " args: ", parser.GetPopulatedArgs());
-    for (uint32_t i = 0; i < parser.GetPopulatedArgs(); i++)
-    {
-      std::printf("%" PRId32 "%s", parser.GetArgs()[i],
-                  (i + 1 < parser.GetPopulatedArgs()) ? ", " : "\n");
-    }
-  }
-  else
+  source.Feed("!128,4096,-1;");
+  if (parser.Update() != Messageable::ParseResult::OK)
   {
     std::printf("no message received\n");
   }

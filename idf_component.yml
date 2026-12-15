@@ -1,5 +1,5 @@
 name: serial-message
-version: 2.0.0
+version: 2.1.0
 description: >-
   Abstract message parser for serial data. Receives "!128,4096,1;"-style
   messages and parses them into an int32 argument array, with support for

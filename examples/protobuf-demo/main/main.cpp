@@ -13,7 +13,7 @@
 #include <cstring>
 
 #include "byte-source.h"
-#include "callbacks/callback-dispatcher.h"
+#include "callbacks/sized-callback-dispatcher.h"
 #include "codecs/protobuf-codec.h"
 #include "framing/length-prefix-frame-decoder.h"
 #include "message-parser.h"
@@ -69,6 +69,10 @@ private:
   uint32_t index{0};
 };
 
+/**
+ * @brief Application entry point: feeds one length-prefixed protobuf frame
+ * through the pipeline and prints whatever the typed handler produces.
+ */
 extern "C" void app_main(void)
 {
   // Serialize a Reading the way a device would put it on the wire.
@@ -88,19 +92,19 @@ extern "C" void app_main(void)
   LoopbackByteSource source;
   LengthPrefixedFraming<128> framing;
   ProtobufCodec<sensor::Reading, 127> codec;
-  CallbackDispatcher<1, 2> dispatcher; // 1 args slot, 2 message handlers
+  SizedCallbackDispatcher<1, 2> dispatcher; // 1 args slot, 2 message handlers
   MessageParser parser(source, framing, codec, dispatcher);
 
-  parser.RegisterMessageCallback(MakeMessageCallback<sensor::Reading>(
+  parser.RegisterMessageCallback(callbacks::MakeMessageCallback<sensor::Reading>(
       0, [](const sensor::Reading &message) {
         std::printf("received reading: value=%" PRId32 " scale=%f\n",
                     message.get_value(), static_cast<double>(message.get_scale()));
       }));
 
   source.Feed(wire.data(), wireLength);
-  ParseResult result = parser.Update();
+  Messageable::ParseResult result = parser.Update();
 
-  if (result != ParseResult::OK)
+  if (result != Messageable::ParseResult::OK)
   {
     std::printf("no message received\n");
   }

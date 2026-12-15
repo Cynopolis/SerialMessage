@@ -56,7 +56,7 @@ else()
     # scripts/sync_version.py (run by the version-sync workflow) keeps the
     # manifests in sync. SameMajorVersion compatibility below mirrors the
     # hard-break-per-major policy this library follows.
-    project(SerialMessage VERSION 2.0.0 LANGUAGES CXX)
+    project(SerialMessage VERSION 2.1.0 LANGUAGES CXX)
 
     # Fake Arduino headers reused by the hardware-driver builds
     add_subdirectory(unit-test/arduino-fake)
@@ -121,7 +121,7 @@ else()
     install(FILES
         src/codecs/frame-codec.h
         src/codecs/payload-codec.h
-        src/codecs/text-args-codec.h
+        src/codecs/csv-codec.h
         src/codecs/message-type-tag.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/codecs
     )
@@ -133,7 +133,8 @@ else()
     endif()
     install(FILES
         src/callbacks/message-callback.h
-        src/callbacks/callback-dispatcher.h
+        src/callbacks/dispatcher.h
+        src/callbacks/sized-callback-dispatcher.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/callbacks
     )
 

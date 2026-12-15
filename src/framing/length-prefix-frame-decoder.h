@@ -73,16 +73,10 @@ public:
 
   /**
    * @brief Access the completed frame contents
-   * @return the frame bytes (valid while FrameReady(); read FrameLength()
-   * bytes — payload is opaque binary)
+   * @return a view over the frame bytes, covering exactly the completed
+   * frame (valid while FrameReady() — payload is opaque binary)
    */
-  const uint8_t *FrameData() const override { return buffer.data(); }
-
-  /**
-   * @brief Measure the completed frame
-   * @return number of bytes in the completed frame
-   */
-  uint32_t FrameLength() const override { return frameLength; }
+  std::span<const uint8_t> FrameData() const override { return {buffer.data(), frameLength}; }
 
   /**
    * @brief Release a completed frame; the framing returns to its idle state

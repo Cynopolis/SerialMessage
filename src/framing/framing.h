@@ -1,22 +1,13 @@
 /**
  * @file framing.h
- * @brief Framing interface: turns a raw byte stream into complete frames.
- *
- * The seam between the transport and the payload layers. FrameDecoder is
- * the marker-delimited text implementation ("!" ... ";"); a future binary
- * protocol (length-prefixed, COBS, ...) slots in behind the same interface
- * without the parser knowing.
  */
 #pragma once
 
 #include <cstdint>
+#include <span>
 
 /**
  * @brief A framing layer turning a byte stream into complete frames.
- *
- * Implementations own their buffering and state; the parser feeds bytes one
- * at a time with ProcessByte() and polls FrameReady(). While a frame is
- * ready, ProcessByte() is a no-op until ClearFrame() releases it.
  */
 class Framing
 {
@@ -44,19 +35,14 @@ public:
 
   /**
    * @brief Access the completed frame contents
-   * @return the frame bytes (valid while FrameReady(); read FrameLength()
-   * bytes — binary payloads may contain any byte value, including 0x00)
+   * @return a view over the frame bytes, covering exactly the completed
+   * frame (valid while FrameReady(); payloads may contain any byte value,
+   * including 0x00)
    */
-  virtual const uint8_t *FrameData() const = 0;
+  virtual std::span<const uint8_t> FrameData() const = 0;
 
   /**
-   * @brief Measure the completed frame
-   * @return number of characters in the completed frame
+   * @brief Release a completed frame; the framing returns to its idle state
    */
-  virtual uint32_t FrameLength() const = 0;
-
-  /**
-  * @brief Release a completed frame; the framing returns to its idle state
-  */
   virtual void ClearFrame() = 0;
 };

@@ -5,7 +5,7 @@
  *
  * The message channel of FrameCodec in action: the decoded object is owned
  * by the codec and handed to dispatch type-erased, while handlers registered
- * through MakeMessageCallback receive it with its generated type.
+ * through callbacks::MakeMessageCallback receive it with its generated type.
  *
  * Requires the Embedded Proto library headers on the include path (enable
  * SERIALMESSAGE_BUILD_PROTOBUF_CODEC in a SerialMessage CMake build, or add
@@ -49,26 +49,25 @@ public:
 
   /**
    * @brief Decode a wire-format frame into the message
-   * @param frame frame contents (without the framing markers)
-   * @param length number of bytes in the frame
-   * @return DecodeStatus::OK, PARSE_ERROR on a malformed frame, or
+   * @param frame the frame contents (without the framing markers)
+   * @return ParseResult::OK, PARSE_ERROR on a malformed frame, or
    * FRAME_TOO_LARGE when the frame exceeds the codec's capacity
    */
-  DecodeStatus Decode(const uint8_t *frame, uint32_t length) override
+  Messageable::ParseResult Decode(std::span<const uint8_t> frame) override
   {
-    if (length > MAX_FRAME_LENGTH)
+    if (frame.size() > MAX_FRAME_LENGTH)
     {
-      return DecodeStatus::FRAME_TOO_LARGE;
+      return Messageable::ParseResult::FRAME_TOO_LARGE;
     }
 
     message.clear();
     EmbeddedProto::ReadBufferFixedSize<MAX_FRAME_LENGTH> readBuffer;
-    memcpy(readBuffer.get_data(), frame, length);
-    readBuffer.set_bytes_written(length);
+    memcpy(readBuffer.get_data(), frame.data(), frame.size());
+    readBuffer.set_bytes_written(static_cast<uint32_t>(frame.size()));
 
     return message.deserialize(readBuffer) == EmbeddedProto::Error::NO_ERRORS
-               ? DecodeStatus::OK
-               : DecodeStatus::PARSE_ERROR;
+               ? Messageable::ParseResult::OK
+               : Messageable::ParseResult::PARSE_ERROR;
   }
 
   /**
@@ -81,10 +80,7 @@ public:
    * @brief Identify the decoded message type
    * @return the MessageType tag of the generated message type
    */
-  const void *MessageType() const override
-  {
-    return MessageTypeTag<DecodedMessageType>::Value();
-  }
+  const void *MessageType() const override { return MessageTypeTag<DecodedMessageType>::Value(); }
 
   /**
    * @brief Access the decoded message, type-erased
@@ -94,7 +90,7 @@ public:
 
 private:
   /**
-  * @brief The message populated by the most recent successful Decode().
-  */
+   * @brief The message populated by the most recent successful Decode().
+   */
   DecodedMessageType message;
 };

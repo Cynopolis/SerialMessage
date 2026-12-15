@@ -2,7 +2,7 @@
  * Desktop demo for the SerialMessage text command layout ("!id,arg,arg;").
  *
  * Reads standard input as the byte stream and runs the full pipeline:
- * StdinByteSource -> FrameDecoder -> TextArgsCodec -> message-ID dispatch.
+ * StdinByteSource -> FrameDecoder -> CsvCodec -> message-ID dispatch.
  * Type messages like "!128,4096,1;" and press Enter; press Ctrl-D to quit.
  *
  * Builds with examples/desktop-demo (see its CMakeLists.txt); run with
@@ -13,8 +13,8 @@
 #include <cstdio>
 
 #include "byte-source.h"
-#include "callbacks/callback-dispatcher.h"
-#include "codecs/text-args-codec.h"
+#include "callbacks/sized-callback-dispatcher.h"
+#include "codecs/csv-codec.h"
 #include "framing/frame-decoder.h"
 #include "message-parser.h"
 
@@ -33,6 +33,10 @@
 class StdinByteSource : public ByteSource
 {
 public:
+  /**
+   * @brief Put stdin into non-blocking mode so Update() never stalls on a
+   * half-typed message.
+   */
   StdinByteSource()
   {
     const int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
@@ -106,43 +110,44 @@ int main()
 {
   StdinByteSource source;
   FrameDecoder<64> framing;
-  TextArgsCodec<8, 64> codec;
-  CallbackDispatcher<4> dispatcher;
+  CsvCodec<8, 64> codec;
+  SizedCallbackDispatcher<4> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 
-  parser.RegisterCallback({128, [](const ArgsResult &args) {
-    std::printf("  -> handler for id 128 saw %" PRIu32 " args\n",
-                static_cast<uint32_t>(args.size()));
+  // The callback is the only consumer of the decoded args: it receives the
+  // payload by reference as the frame is dispatched.
+  parser.RegisterCallback({128, [](const callbacks::ArgsResult &args) {
+    std::printf("  -> handler for id 128 saw %zu args:", args.size());
+    for (const int32_t arg : args)
+    {
+      std::printf(" %" PRId32, arg);
+    }
+    std::printf("\n");
   }});
 
   std::printf("type messages like \"!128,4096,1;\" and press Enter (Ctrl-D quits)\n");
 
   while (true)
   {
-    const ParseResult result = parser.Update();
+    const Messageable::ParseResult result = parser.Update();
     switch (result)
     {
-    case ParseResult::OK:
-      std::printf("received %" PRIu32 " args: ", parser.GetPopulatedArgs());
-      for (uint32_t i = 0; i < parser.GetPopulatedArgs(); i++)
-      {
-        std::printf("%" PRId32 "%s", parser.GetArgs()[i],
-                    (i + 1 < parser.GetPopulatedArgs()) ? ", " : "\n");
-      }
+    case Messageable::ParseResult::OK:
+      // The handler already printed the decoded args.
       break;
-    case ParseResult::EMPTY_PAYLOAD:
+    case Messageable::ParseResult::EMPTY_PAYLOAD:
       std::printf("empty frame (\"!;\")\n");
       break;
-    case ParseResult::TOO_MANY_ARGS:
+    case Messageable::ParseResult::TOO_MANY_ARGS:
       std::printf("frame dropped: more args than the codec holds\n");
       break;
-    case ParseResult::PARSE_ERROR:
+    case Messageable::ParseResult::PARSE_ERROR:
       std::printf("frame dropped: undecodable payload\n");
       break;
-    case ParseResult::FRAME_TOO_LARGE:
+    case Messageable::ParseResult::FRAME_TOO_LARGE:
       std::printf("frame dropped: larger than the codec's capacity\n");
       break;
-    case ParseResult::NO_DATA:
+    case Messageable::ParseResult::NO_DATA:
       if (source.EndOfFile())
       {
         return 0;
