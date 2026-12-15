@@ -2,13 +2,6 @@
  * @file message-parser.h
  * @brief The public facade: composes the framing, payload, and dispatch
  * layers over a ByteSource and implements Messageable.
- *
- * The parser is composed at construction: the caller owns a
- * ByteSource, a Framing, a payload codec, and a
- * Dispatcher, and passes them in by reference. The parser only knows
- * these interfaces, never a concrete composition. A PayloadCodec routes
- * decoded frames to the dispatcher's argument channel; any other
- * FrameCodec routes to the message channel.
  */
 #pragma once
 
@@ -21,9 +14,6 @@
 
 /**
  * @brief Pumps a ByteSource through framing, decoding, and dispatch.
- *
- * All collaborators are referenced, never owned, and must outlive the
- * parser.
  */
 class MessageParser : public Messageable
 {
@@ -105,24 +95,24 @@ public:
 
 private:
   /**
-  * @brief The transport being pumped; never null, never reassigned.
-  */
+   * @brief The transport being pumped; never null, never reassigned.
+   */
   ByteSource &byteSource;
   /**
-  * @brief Framing layer turning the byte stream into frames.
-  */
+   * @brief Framing layer turning the byte stream into frames.
+   */
   Framing &framing;
   /**
-  * @brief Payload layer decoding frames; never null, never reassigned.
-  */
+   * @brief Payload layer decoding frames; never null, never reassigned.
+   */
   FrameCodec &codec;
   /**
-  * @brief The codec as an argument codec, when it is one; nullptr for
-  * message-style codecs, whose payloads never populate an args array.
-  */
+   * @brief The codec as an argument codec, when it is one; nullptr for
+   * message-style codecs, whose payloads never populate an args array.
+   */
   PayloadCodec *argsCodec;
   /**
-  * @brief Dispatch layer routing decoded results to handlers.
-  */
+   * @brief Dispatch layer routing decoded results to handlers.
+   */
   Dispatcher &callbackDispatcher;
 };

@@ -55,6 +55,10 @@ private:
   uint32_t index{0};
 };
 
+/**
+ * @brief Application entry point: feeds one text frame through the pipeline
+ * and prints whatever the handler dispatch produces.
+ */
 extern "C" void app_main(void)
 {
   LoopbackByteSource source;

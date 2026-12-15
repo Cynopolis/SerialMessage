@@ -33,6 +33,10 @@
 class StdinByteSource : public ByteSource
 {
 public:
+  /**
+   * @brief Put stdin into non-blocking mode so Update() never stalls on a
+   * half-typed message.
+   */
   StdinByteSource()
   {
     const int flags = fcntl(STDIN_FILENO, F_GETFL, 0);

@@ -69,6 +69,10 @@ private:
   uint32_t index{0};
 };
 
+/**
+ * @brief Application entry point: feeds one length-prefixed protobuf frame
+ * through the pipeline and prints whatever the typed handler produces.
+ */
 extern "C" void app_main(void)
 {
   // Serialize a Reading the way a device would put it on the wire.
@@ -98,9 +102,9 @@ extern "C" void app_main(void)
       }));
 
   source.Feed(wire.data(), wireLength);
-  ParseResult result = parser.Update();
+  Messageable::ParseResult result = parser.Update();
 
-  if (result != ParseResult::OK)
+  if (result != Messageable::ParseResult::OK)
   {
     std::printf("no message received\n");
   }

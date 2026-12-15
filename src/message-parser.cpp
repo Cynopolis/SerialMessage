@@ -1,12 +1,5 @@
 #include "message-parser.h"
 
-/**
- * @brief Construct a parser composed from its layers
- * @param byteSource the transport to pump
- * @param framing the framing layer turning the byte stream into frames
- * @param codec the payload codec decoding frames into messages
- * @param dispatcher the dispatch table receiving decoded results
- */
 MessageParser::MessageParser(ByteSource &byteSource, Framing &framing, FrameCodec &codec,
                              Dispatcher &callbackDispatcher)
     : byteSource(byteSource), framing(framing), codec(codec), argsCodec(nullptr),
@@ -14,13 +7,6 @@ MessageParser::MessageParser(ByteSource &byteSource, Framing &framing, FrameCode
 {
 }
 
-/**
- * @brief Construct an argument-routing parser composed from its layers
- * @param byteSource the transport to pump
- * @param framing the framing layer turning the byte stream into frames
- * @param codec the payload codec decoding frames into arguments
- * @param dispatcher the dispatch table receiving decoded results
- */
 MessageParser::MessageParser(ByteSource &byteSource, Framing &framing, PayloadCodec &codec,
                              Dispatcher &callbackDispatcher)
     : byteSource(byteSource), framing(framing), codec(codec), argsCodec(&codec),
@@ -28,11 +14,6 @@ MessageParser::MessageParser(ByteSource &byteSource, Framing &framing, PayloadCo
 {
 }
 
-/**
- * @brief Pump the byte source, decoding and dispatching every complete
- * frame it finds; the returned result describes the last frame decoded
- * @return what this pump produced
- */
 Messageable::ParseResult MessageParser::Update()
 {
   // Pump the byte source through the framing layer until it drains, decoding
@@ -84,41 +65,21 @@ Messageable::ParseResult MessageParser::Update()
   return outcome;
 }
 
-/**
- * @brief Return a view of the args of the most recent frame
- * @return a view over the args array (empty for message-style codecs)
- */
 std::span<const int32_t> MessageParser::GetArgs()
 {
   return argsCodec != nullptr ? argsCodec->Args() : std::span<const int32_t>{};
 }
 
-/**
- * @brief Returns the capacity of the args array
- * @return the maximum number of args the codec can hold
- * (0 for message-style codecs)
- */
 uint32_t MessageParser::GetMaxArgs()
 {
   return argsCodec != nullptr ? argsCodec->MaxArgs() : 0;
 }
 
-/**
- * @brief Returns the number of args populated by the most recent frame
- * @return the number of args that have been populated for the current
- * message (0 for message-style codecs)
- */
 uint32_t MessageParser::GetPopulatedArgs()
 {
   return argsCodec != nullptr ? static_cast<uint32_t>(argsCodec->Args().size()) : 0;
 }
 
-/**
- * @brief Register a callback function to be called when new data is received
- * @param callback the callback to register, with the message ID it handles
- * @return true if the callback was registered, false if the callback table
- * is full
- */
 bool MessageParser::RegisterCallback(const Callback &callback)
 {
   return callbackDispatcher.Register(callback);

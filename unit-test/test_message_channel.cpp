@@ -17,11 +17,17 @@ namespace
 {
 struct Temperature
 {
+  /**
+  * @brief The temperature in degrees Celsius.
+  */
   float value;
 };
 
 struct Pressure
 {
+  /**
+  * @brief The pressure in pascals.
+  */
   int32_t value;
 };
 } // namespace

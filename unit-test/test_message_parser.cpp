@@ -26,10 +26,25 @@
 template <uint32_t FRAME_CAPACITY, uint32_t MAX_ARGS, uint32_t MAX_CALLBACKS>
 struct ParserFixture
 {
+  /**
+  * @brief The in-memory transport feeding the parser.
+  */
   LoopbackByteSource source;
+  /**
+  * @brief The marker-delimited framing layer.
+  */
   FrameDecoder<FRAME_CAPACITY> framing;
+  /**
+  * @brief The text argument codec.
+  */
   TextArgsCodec<MAX_ARGS, FRAME_CAPACITY> codec;
+  /**
+  * @brief The dispatch table receiving decoded results.
+  */
   CallbackDispatcher<MAX_CALLBACKS> dispatcher;
+  /**
+  * @brief The parser under test, composed from the layers above.
+  */
   MessageParser parser{source, framing, codec, dispatcher};
 };
 
@@ -377,10 +392,25 @@ private:
  */
 struct MessageParserFixture
 {
+  /**
+  * @brief The in-memory transport feeding the parser.
+  */
   LoopbackByteSource source;
+  /**
+  * @brief The marker-delimited framing layer.
+  */
   FrameDecoder<16> framing;
+  /**
+  * @brief The message-style sample codec.
+  */
   SampleMessageCodec codec;
+  /**
+  * @brief The dispatch table receiving decoded results.
+  */
   CallbackDispatcher<1, 2> dispatcher;
+  /**
+  * @brief The parser under test, composed from the layers above.
+  */
   MessageParser parser{source, framing, codec, dispatcher};
 };
 
