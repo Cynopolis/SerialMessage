@@ -1,0 +1,6 @@
+BasedOnStyle: LLVM
+# Always put the declaration on a new line after the template header, e.g.
+#   template <uint32_t FRAME_CAPACITY>
+#   class FrameDecoder {
+AlwaysBreakTemplateDeclarations: Yes
+ColumnLimit: 100
