@@ -18,6 +18,7 @@ if(SERIALMESSAGE_BUILD_TESTS)
     add_executable(serialmessage-tests
         test_callback_dispatcher.cpp
         test_frame_decoder.cpp
+        test_message_channel.cpp
         test_message_parser.cpp
         test_messageable.cpp
         test_text_args_codec.cpp
