@@ -35,6 +35,9 @@ if(COMMAND idf_component_register)
             ${DRIVER_INCLUDE_DIRS}
     )
 
+    # The core headers use std::span (C++20).
+    target_compile_features(${COMPONENT_LIB} PRIVATE cxx_std_20)
+
 else()
 
     # =========================
@@ -63,10 +66,13 @@ else()
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
     )
+    # The core headers use std::span (C++20).
+    target_compile_features(message-intf INTERFACE cxx_std_20)
 
     # Message implementation
     add_library(message-parser STATIC src/message-parser.cpp)
     target_link_libraries(message-parser PUBLIC message-intf)
+    target_compile_features(message-parser PUBLIC cxx_std_20)
     set_target_properties(message-parser PROPERTIES LINKER_LANGUAGE CXX)
 
     # Unit tests
@@ -87,22 +93,29 @@ else()
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     )
 
-    # The library's includes are flat ("message-parser.h" etc.), so the
-    # core headers install flat, matching message-intf's INSTALL_INTERFACE.
-    # Listed explicitly: src/ also contains the Arduino-only drivers.
-    # message-parser.cpp ships too because message-parser.h #includes it
-    # (the template implementation TU pattern); consumers need it at
-    # include time.
+    # The core headers install into include/ mirroring the src/ layout
+    # ("framing/framing.h" etc.). Listed explicitly: src/ also contains the
+    # Arduino-only drivers.
     install(FILES
         src/byte-source.h
-        src/callback-dispatcher.h
-        src/frame-decoder.h
-        src/message-callback.h
         src/message-parser.h
-        src/message-parser.cpp
         src/messageable.h
-        src/text-args-codec.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    )
+    install(FILES
+        src/framing/framing.h
+        src/framing/frame-decoder.h
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/framing
+    )
+    install(FILES
+        src/codecs/payload-codec.h
+        src/codecs/text-args-codec.h
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/codecs
+    )
+    install(FILES
+        src/callbacks/message-callback.h
+        src/callbacks/callback-dispatcher.h
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/callbacks
     )
 
     install(EXPORT SerialMessageTargets

@@ -16,6 +16,9 @@ target_include_directories(message-intf
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
+# The core headers use std::span (C++20).
+target_compile_features(message-intf INTERFACE cxx_std_20)
+
 # -------------------------
 # message-parser (facade implementation TU)
 # -------------------------
@@ -25,6 +28,8 @@ target_link_libraries(message-parser
     PUBLIC
     message-intf
 )
+
+target_compile_features(message-parser PUBLIC cxx_std_20)
 
 set_target_properties(message-parser
     PROPERTIES

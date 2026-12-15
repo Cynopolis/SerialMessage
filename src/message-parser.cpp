@@ -1,41 +1,40 @@
-#ifndef MESSAGE_PARSER_H_
-#define MESSAGE_PARSER_H_
 #include "message-parser.h"
-#endif // MESSAGE_PARSER_H_
 
 /**
- * @brief Construct a parser over a byte source
+ * @brief Construct a parser composed from its layers
  * @param byteSource the transport to pump
+ * @param framing the framing layer turning the byte stream into frames
+ * @param codec the payload codec decoding frames into arguments
+ * @param dispatcher the dispatch table receiving decoded results
  */
-template <uint32_t FRAME_CAPACITY, uint32_t MAX_ARGS, uint32_t MAX_CALLBACKS>
-MessageParser<FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS>::MessageParser(
-    ByteSource &byteSource)
-    : byteSource(byteSource) {}
+MessageParser::MessageParser(ByteSource &byteSource, Framing &framing, PayloadCodec &codec,
+                             Dispatcher &callbackDispatcher)
+    : byteSource(byteSource), framing(framing), codec(codec),
+      callbackDispatcher(callbackDispatcher) {}
 
 /**
- * @brief Pump the byte source and parse any frame that completed
+ * @brief Pump the byte source, decoding and dispatching every complete
+ * frame it finds; the returned result describes the last frame decoded
  * @return what this pump produced
  */
-template <uint32_t FRAME_CAPACITY, uint32_t MAX_ARGS, uint32_t MAX_CALLBACKS>
-ParseResult MessageParser<FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS>::Update() {
-  // Pump the byte source through the frame decoder until it drains, decoding
+ParseResult MessageParser::Update() {
+  // Pump the byte source through the framing layer until it drains, decoding
   // and dispatching every complete frame found. A burst of back-to-back
   // frames buffered in the transport is delivered by a single pump; the
-  // returned result describes the last frame decoded (GetArgs()/Count()
-  // reflect that same frame). Bytes after the last complete frame stay in
-  // the source for the next Update().
+  // returned result describes the last frame decoded (GetArgs() reflects
+  // that same frame). Bytes after the last complete frame stay in the source
+  // for the next Update().
   ParseResult outcome = ParseResult::NO_DATA;
   while (true) {
-    while (!frameDecoder.FrameReady() && byteSource.available()) {
-      frameDecoder.ProcessByte(byteSource.read());
+    while (!framing.FrameReady() && byteSource.available()) {
+      framing.ProcessByte(byteSource.read());
     }
-    if (!frameDecoder.FrameReady()) {
+    if (!framing.FrameReady()) {
       break; // source drained without completing another frame
     }
 
-    DecodeStatus status =
-        argsCodec.Decode(frameDecoder.FrameData(), frameDecoder.FrameLength());
-    frameDecoder.ClearFrame();
+    DecodeStatus status = codec.Decode(framing.FrameData(), framing.FrameLength());
+    framing.ClearFrame();
     if (status == DecodeStatus::TOO_MANY_ARGS) {
       // Dropped frames report their reason instead of silently truncating
       // (the original code wrote out of bounds here; see the refactor plan).
@@ -43,42 +42,31 @@ ParseResult MessageParser<FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS>::Update() {
       continue;
     }
 
-    ArgsResult result{argsCodec.Args(), argsCodec.Count(),
-                      argsCodec.MessageId()};
-    callbackDispatcher.Dispatch(result);
-    outcome = argsCodec.Count() > 0 ? ParseResult::OK
-                                    : ParseResult::EMPTY_PAYLOAD;
+    ArgsResult result = codec.Args();
+    callbackDispatcher.Dispatch(result, codec.MessageId());
+    outcome = result.size() > 0 ? ParseResult::OK : ParseResult::EMPTY_PAYLOAD;
   }
   return outcome;
 }
 
 /**
- * @brief Return a pointer to the args array of the most recent frame
- * @return a pointer to the args array
+ * @brief Return a view of the args of the most recent frame
+ * @return a view over the args array
  */
-template <uint32_t FRAME_CAPACITY, uint32_t MAX_ARGS, uint32_t MAX_CALLBACKS>
-int32_t *MessageParser<FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS>::GetArgs() {
-  return argsCodec.Args();
-}
+std::span<const int32_t> MessageParser::GetArgs() { return codec.Args(); }
 
 /**
  * @brief Returns the capacity of the args array
- * @return the maximum number of args the parser can hold
+ * @return the maximum number of args the codec can hold
  */
-template <uint32_t FRAME_CAPACITY, uint32_t MAX_ARGS, uint32_t MAX_CALLBACKS>
-uint32_t MessageParser<FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS>::GetMaxArgs() {
-  return MAX_ARGS;
-}
+uint32_t MessageParser::GetMaxArgs() { return codec.MaxArgs(); }
 
 /**
  * @brief Returns the number of args populated by the most recent frame
- * @return the number of args that have been populated for the current message
+ * @return the number of args that have been populated for the current
+ * message
  */
-template <uint32_t FRAME_CAPACITY, uint32_t MAX_ARGS, uint32_t MAX_CALLBACKS>
-uint32_t
-MessageParser<FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS>::GetPopulatedArgs() {
-  return argsCodec.Count();
-}
+uint32_t MessageParser::GetPopulatedArgs() { return static_cast<uint32_t>(codec.Args().size()); }
 
 /**
  * @brief Register a callback function to be called when new data is received
@@ -86,9 +74,6 @@ MessageParser<FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS>::GetPopulatedArgs() {
  * @return true if the callback was registered, false if the callback table
  * is full
  */
-template <uint32_t FRAME_CAPACITY, uint32_t MAX_ARGS, uint32_t MAX_CALLBACKS>
-bool MessageParser<FRAME_CAPACITY, MAX_ARGS,
-                   MAX_CALLBACKS>::RegisterCallback(
-    const callback_intf::Callback &callback) {
+bool MessageParser::RegisterCallback(const Callback &callback) {
   return callbackDispatcher.Register(callback);
 }

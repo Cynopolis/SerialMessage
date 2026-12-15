@@ -9,9 +9,9 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstring>
 
-#include "frame-decoder.h"
+#include "framing/frame-decoder.h"
 
-using TinyDecoder = FrameDecoder<8>;   // max intact frame: 7 chars
+using TinyDecoder = FrameDecoder<8>; // max intact frame: 7 chars
 using BigDecoder = FrameDecoder<64>;
 
 namespace {
@@ -73,8 +73,7 @@ TEST_CASE("Empty frame delivers a zero-length payload", "[decoder]") {
   REQUIRE(std::strcmp(decoder.FrameData(), "") == 0);
 }
 
-TEST_CASE("ClearFrame releases the frame and re-arms the decoder",
-          "[decoder]") {
+TEST_CASE("ClearFrame releases the frame and re-arms the decoder", "[decoder]") {
   BigDecoder decoder;
 
   feed(decoder, "!1;");
@@ -105,8 +104,7 @@ TEST_CASE("ProcessByte is ignored while a frame is ready", "[decoder]") {
   REQUIRE(std::strcmp(decoder.FrameData(), "next") == 0);
 }
 
-TEST_CASE("Frame of exactly capacity-1 characters survives intact",
-          "[decoder][buffer]") {
+TEST_CASE("Frame of exactly capacity-1 characters survives intact", "[decoder][buffer]") {
   TinyDecoder decoder; // 8-byte buffer, max intact frame 7 chars
 
   feed(decoder, "!1234567;");
@@ -134,8 +132,7 @@ TEST_CASE("Over-long frame is dropped and framing resumes", "[decoder][buffer]")
 
 // Known quirk: inside a frame, a second start marker is not special — it is
 // just another payload character.
-TEST_CASE("Start marker inside a frame is appended as data",
-          "[decoder]") {
+TEST_CASE("Start marker inside a frame is appended as data", "[decoder]") {
   BigDecoder decoder;
 
   feed(decoder, "!1!2;");
@@ -160,8 +157,7 @@ TEST_CASE("Multiple frames decode back-to-back", "[decoder]") {
   REQUIRE(std::strcmp(decoder.FrameData(), "5") == 0);
 }
 // A frame exceeding the buffer is dropped, never delivered as valid data.
-TEST_CASE("An over-long frame is dropped instead of delivered corrupted",
-          "[decoder]") {
+TEST_CASE("An over-long frame is dropped instead of delivered corrupted", "[decoder]") {
   TinyDecoder decoder; // capacity 8: max intact payload is 7 characters
 
   // 9-character payload overflows the buffer; the end marker must not

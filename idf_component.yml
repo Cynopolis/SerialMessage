@@ -8,7 +8,7 @@ license: MIT
 url: https://github.com/Cynopolis/SerialMessage
 
 # The core parser (src/message-parser.h, src/message-parser.cpp) is pure
-# C++11 and has no IDF dependencies.
+# C++20 (std::span) and has no IDF dependencies.
 #
 # The optional Arduino-based hardware drivers in src/hardware-drivers are
 # only compiled when the application project passes

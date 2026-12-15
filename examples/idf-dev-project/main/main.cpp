@@ -11,7 +11,11 @@
 #include <cstdio>
 
 #include "byte-source.h"
+#include "callbacks/callback-dispatcher.h"
+#include "codecs/text-args-codec.h"
+#include "framing/frame-decoder.h"
 #include "message-parser.h"
+#include "messageable.h"
 
 // A trivial in-memory "serial" source that implements the ByteSource interface.
 class LoopbackByteSource : public ByteSource {
@@ -46,7 +50,10 @@ private:
 
 extern "C" void app_main(void) {
   LoopbackByteSource source;
-  MessageParser<64, 8, 0> parser(source);
+  FrameDecoder<64> framing;
+  TextArgsCodec<8, 64> codec;
+  CallbackDispatcher<1> dispatcher;
+  MessageParser parser(source, framing, codec, dispatcher);
 
   source.Feed("!128,4096,-1;");
   ParseResult result = parser.Update();

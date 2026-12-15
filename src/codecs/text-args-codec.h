@@ -1,45 +1,22 @@
 /**
  * @file text-args-codec.h
- * @brief Payload codec layer: decodes text frames of the form
- * "aaa,bbb,ccc" into a fixed array of int32 arguments.
+ * @brief Text payload codec: decodes frames of the form "aaa,bbb,ccc" into
+ * a fixed array of int32 arguments.
  *
- * This is the payload-decoding logic extracted from Message::parseData()
- * (phase 2 of the separation-of-concerns refactor). It owns its scratch
- * buffer because strtok() destroys the frame in place, and it is the seam
- * a future ProtobufCodec will slot into.
+ * The payload-decoding logic extracted from Message::parseData() (phase 2
+ * of the separation-of-concerns refactor), now behind the PayloadCodec
+ * interface so a ProtobufCodec can slot in beside it. It owns its scratch
+ * buffer because strtok() destroys the frame in place.
  */
 #pragma once
+
+#include "codecs/payload-codec.h"
 
 #include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-
-/**
- * @brief Parse one token, saturating at the int32 limits
- *
- * atoi() has undefined behavior when the token overflows an int; strtol()
- * saturates at the long limits (and sets errno), which are at least as wide,
- * so clamping those to int32 is always defined.
- * @param token the NUL-terminated text token to convert
- * @return the token's value, clamped to [INT32_MIN, INT32_MAX]
- */
-inline int32_t parseSaturatedInt32(const char *token) {
-  const long value = strtol(token, nullptr, 10);
-  if (value > INT32_MAX) {
-    return INT32_MAX;
-  }
-  if (value < INT32_MIN) {
-    return INT32_MIN;
-  }
-  return static_cast<int32_t>(value);
-}
-
-/** @brief Result of decoding a frame. */
-enum class DecodeStatus {
-  OK, ///< frame decoded (possibly to zero arguments)
-  TOO_MANY_ARGS ///< frame contained more arguments than MAX_ARGS; stopped
-};
+#include <span>
 
 /**
  * @brief Decodes comma-separated int32 text payloads.
@@ -55,13 +32,13 @@ enum class DecodeStatus {
  * overflow: decoding stops at the capacity and returns
  * DecodeStatus::TOO_MANY_ARGS, keeping the arguments parsed so far.
  * @tparam MAX_FRAME_LENGTH capacity of the internal scratch buffer; must be
- * at least as large as the longest frame the facade can produce.
+ * at least as large as the longest frame the framing layer can produce.
  */
 template <uint32_t MAX_ARGS, uint32_t MAX_FRAME_LENGTH>
-class TextArgsCodec {
+class TextArgsCodec : public PayloadCodec {
 public:
   TextArgsCodec() = default;
-  ~TextArgsCodec() = default;
+  ~TextArgsCodec() override = default;
 
   // Owns fixed buffers; neither copyable nor movable.
   TextArgsCodec(const TextArgsCodec &) = delete;
@@ -75,10 +52,10 @@ public:
    * @param length number of characters in the frame
    * @return DecodeStatus::OK, or TOO_MANY_ARGS if the frame exceeds capacity
    */
-  DecodeStatus Decode(const char *frame, uint32_t length) {
+  DecodeStatus Decode(const char *frame, uint32_t length) override {
     // strtok() replaces commas with \0, so work on a private copy.
     if (length >= MAX_FRAME_LENGTH) {
-      length = MAX_FRAME_LENGTH - 1; // defensive clamp; the facade never exceeds
+      length = MAX_FRAME_LENGTH - 1; // defensive clamp; the framing never exceeds
     }
     memcpy(scratch, frame, length);
     scratch[length] = '\0';
@@ -89,7 +66,7 @@ public:
       if (populatedArguments >= MAX_ARGS) {
         return DecodeStatus::TOO_MANY_ARGS; // stop; no out-of-bounds write
       }
-      arguments[populatedArguments] = parseSaturatedInt32(token);
+      arguments[populatedArguments] = parseSaturatedToken(token);
       populatedArguments++;
       token = strtok(nullptr, ","); // continue where the last call left off
     }
@@ -102,29 +79,41 @@ public:
    * indeterminate arguments[0] here; this is a deliberate hardening).
    * @return the first parsed argument, or 0 for an empty frame
    */
-  int32_t MessageId() const {
-    return populatedArguments > 0 ? arguments[0] : 0;
-  }
+  int32_t MessageId() const override { return populatedArguments > 0 ? arguments[0] : 0; }
 
   /**
    * @brief Access the decoded arguments.
-   * @return pointer to the arguments (valid up to Count())
+   * @return a view over the arguments (valid until the next Decode())
    */
-  int32_t *Args() { return arguments.data(); }
+  std::span<const int32_t> Args() const override { return {arguments.data(), populatedArguments}; }
 
   /**
    * @brief Query the argument capacity.
    * @return maximum number of arguments this codec retains
    */
-  uint32_t MaxArgs() const { return MAX_ARGS; }
-
-  /**
-   * @brief Count the decoded arguments.
-   * @return number of arguments decoded from the most recent frame
-   */
-  uint32_t Count() const { return populatedArguments; }
+  uint32_t MaxArgs() const override { return MAX_ARGS; }
 
 private:
+  /**
+   * @brief Parse one token, saturating at the int32 limits
+   *
+   * atoi() has undefined behavior when the token overflows an int; strtol()
+   * saturates at the long limits (and sets errno), which are at least as wide,
+   * so clamping those to int32 is always defined.
+   * @param token the NUL-terminated text token to convert
+   * @return the token's value, clamped to [INT32_MIN, INT32_MAX]
+   */
+  static int32_t parseSaturatedToken(const char *token) {
+    const long value = strtol(token, nullptr, 10);
+    if (value > INT32_MAX) {
+      return INT32_MAX;
+    }
+    if (value < INT32_MIN) {
+      return INT32_MIN;
+    }
+    return static_cast<int32_t>(value);
+  }
+
   /** @brief Scratch copy of the frame; strtok() destroys its input. */
   char scratch[MAX_FRAME_LENGTH];
   /** @brief Storage for the decoded arguments. */

@@ -3,21 +3,22 @@
  * @brief Type-erased interface for message parsers.
  *
  * Messageable lets consumers hold pointers/references to parser objects
- * without knowing (or specifying) the template parameters of the concrete
- * MessageParser<FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS> class. Code that
- * only needs to pump and dispatch can depend on Messageable instead.
+ * without knowing the concrete composition (framing, codec, dispatcher).
+ * Code that only needs to pump and dispatch can depend on Messageable
+ * instead.
  */
 #pragma once
 
-#include "message-callback.h"
+#include "callbacks/message-callback.h"
 #include <cstdint>
+#include <span>
 
 /** @brief What a single Update() pump produced. */
 enum class ParseResult : uint8_t {
-  NO_DATA,        ///< no complete frame arrived this pump
-  OK,             ///< a frame decoded to one or more arguments
-  EMPTY_PAYLOAD,  ///< a frame decoded to zero arguments
-  TOO_MANY_ARGS   ///< a frame exceeded the argument capacity and was dropped
+  NO_DATA,       ///< no complete frame arrived this pump
+  OK,            ///< a frame decoded to one or more arguments
+  EMPTY_PAYLOAD, ///< a frame decoded to zero arguments
+  TOO_MANY_ARGS  ///< a frame exceeded the codec's argument capacity
 };
 
 class Messageable {
@@ -39,13 +40,14 @@ public:
   virtual ParseResult Update() = 0;
 
   /**
-   * @brief Return a pointer to the args array of the most recent frame
+   * @brief Return a view of the args of the most recent frame
    *
-   * Text-payload specific: a protobuf-backed parser will not have an
-   * int32 args array. Valid until the next successful Update().
-   * @return a pointer to the args array
+   * Text-payload specific: a protobuf-backed parser may expose its message
+   * through a different accessor instead. Valid until the next Update()
+   * that decodes a frame.
+   * @return a view over the args array
    */
-  virtual int32_t *GetArgs() = 0;
+  virtual std::span<const int32_t> GetArgs() = 0;
 
   /**
    * @brief Returns the capacity of the args array
@@ -66,5 +68,5 @@ public:
    * @return true if the callback was registered, false if the callback table
    * is full
    */
-  virtual bool RegisterCallback(const callback_intf::Callback &callback) = 0;
+  virtual bool RegisterCallback(const Callback &callback) = 0;
 };

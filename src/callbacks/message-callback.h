@@ -6,27 +6,22 @@
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <span>
 
 /**
- * @brief The decoded result of a payload: a view over the int32 argument
- * array produced by the most recent successful decode.
+ * @brief The decoded result of a payload: a view over the payload codec's
+ * argument array produced by the most recent successful decode.
  *
  * The view is only valid until the next Update() that decodes a frame;
  * copy or consume the values before then.
  */
-struct ArgsResult {
-  /** @brief Pointer to the decoded arguments (valid up to count). */
-  const int32_t *args;
-  /** @brief Number of decoded arguments. */
-  uint32_t count;
-  /** @brief Message ID convention: the first decoded argument (0 if none). */
-  int32_t messageId;
-};
+using ArgsResult = std::span<const int32_t>;
 
-namespace callback_intf {
 /**
  * @brief A registered handler: a message ID plus the function to call when
- * a frame decodes to that ID.
+ * a frame decodes to that ID. The message ID is not part of the dispatch
+ * payload — the dispatcher matches it against the frame's ID and hands the
+ * handler only the arguments.
  *
  * Handlers are std::function so consumers can capture state; note that the
  * project bans the heap, so keep captures small (libstdc++ stores captures
@@ -38,4 +33,3 @@ struct Callback {
   /** @brief The function to call when this message is received. */
   std::function<void(const ArgsResult &)> handler;
 };
-} // namespace callback_intf

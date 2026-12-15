@@ -4,7 +4,7 @@ if(SERIALMESSAGE_BUILD_TESTS)
     include(FetchContent)
 
     # Catch2 (single-header-style usage; v3 requires C++14, tests are built
-    # with C++17 even though the library itself stays C++11-compatible)
+    # with C++20 to match the library's std::span requirement)
     FetchContent_Declare(
         Catch2
         GIT_REPOSITORY https://github.com/catchorg/Catch2.git
@@ -23,9 +23,9 @@ if(SERIALMESSAGE_BUILD_TESTS)
         test_text_args_codec.cpp
     )
 
-    target_compile_features(serialmessage-tests PRIVATE cxx_std_17)
+    target_compile_features(serialmessage-tests PRIVATE cxx_std_20)
     target_include_directories(serialmessage-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
-    target_link_libraries(serialmessage-tests PRIVATE Catch2::Catch2WithMain)
+    target_link_libraries(serialmessage-tests PRIVATE Catch2::Catch2WithMain message-parser)
 
     include(CTest)
     include(Catch)
