@@ -133,6 +133,15 @@ target_link_libraries(app PRIVATE SerialMessage::message-parser)
 - `examples/csv-demo` — the text command layout (`!id,arg,arg;`) through `FrameDecoder` + `TextArgsCodec`.
 - `examples/protobuf-demo` — the binary path: `LengthPrefixedFraming` + `ProtobufCodec` + type-tagged dispatch (fetches the Embedded Proto headers on first configure).
 
+For running on a PC instead of a microcontroller, `examples/desktop-demo` builds two native executables against the library (the parser is pure C++ and hardware-free):
+
+```sh
+cmake -S examples/desktop-demo -B build/desktop-demo -G Ninja
+cmake --build build/desktop-demo
+./build/desktop-demo/csv_demo        # interactive: type "!128,4096,1;" over stdin
+./build/desktop-demo/protobuf_demo   # self-contained: encode, frame, decode, print
+```
+
 The Arduino-based hardware drivers in `src/hardware-drivers` are only compiled when the application project passes `-DSERIALMESSAGE_BUILD_HARDWARE_DRIVERS=ON` and provides the Arduino core (e.g. `espressif/arduino-esp32`) as its own dependency.
 
 ## Unit Tests
