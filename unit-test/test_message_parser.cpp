@@ -16,6 +16,11 @@
 #include "loopback_byte_source.h"
 #include "message-parser.h"
 
+#include <array>
+#include <cstdint>
+#include <exception>
+#include <string_view>
+
 /**
  * @brief A fully composed parser: transport, framing, codec, dispatcher,
  * and the MessageParser over them, all stack-allocated.
@@ -485,4 +490,180 @@ TEST_CASE("A message pipeline ignores argument callbacks", "[parser][message]")
   fixture.source.Feed("!7;");
   REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
   REQUIRE(argumentCalls == 0);
+}
+
+// ---------------------------------------------------------------------------
+// Liveness: Update() must terminate even when a collaborator could keep its
+// pump/decode loop spinning. Detection is call-count based (no threads): a
+// tripwire fake throws once its call count passes a ceiling, unwinding the
+// spin so the test can observe and fail on it.
+// ---------------------------------------------------------------------------
+
+namespace
+{
+/**
+ * @brief Sentinel thrown by a tripwire fake to unwind a spinning Update().
+ */
+struct LoopTripwire : std::exception
+{
+  /**
+   * @brief Describe the tripwire failure
+   * @return the exception message
+   */
+  const char *what() const noexcept override
+  {
+    return "Update() spun past the collaborator call ceiling";
+  }
+};
+
+/**
+ * @brief A ByteSource that never runs dry: it serves one complete text
+ * frame in an endless cycle. Update() that keeps pulling bytes past the
+ * ceiling instead of terminating is caught by the tripwire.
+ */
+class EndlessByteSource : public ByteSource
+{
+public:
+  /**
+   * @brief Always report a byte pending
+   * @return true always: this source never runs dry
+   */
+  bool available() override { return true; }
+
+  /**
+   * @brief Serve the next byte of the cycled frame text, tripping the
+   * wire if Update() pulls more than the ceiling worth of bytes
+   * @return the next byte of the cycled text
+   */
+  uint8_t read() override
+  {
+    if (readCount++ >= CALL_CEILING)
+    {
+      throw LoopTripwire{};
+    }
+    return static_cast<uint8_t>(text[readCount % text.length()]);
+  }
+
+private:
+  /**
+   * @brief read() calls beyond which Update() is deemed to be spinning.
+   */
+  static constexpr uint32_t CALL_CEILING{100000};
+  /**
+   * @brief One complete text frame, served over and over.
+   */
+  std::string_view text{"!1,2;"};
+  /**
+   * @brief Bytes served so far.
+   */
+  uint32_t readCount{0};
+};
+
+/**
+ * @brief A Framing whose frame is ready forever: FrameReady() never
+ * releases and ClearFrame() changes nothing. Update() that decodes past
+ * the ceiling instead of terminating is caught by the tripwire.
+ */
+class NeverReleasingFraming : public Framing
+{
+public:
+  /**
+   * @brief Ignore every byte; the frame contents never change
+   * @param character the byte to ignore
+   */
+  void ProcessByte(uint8_t character) override {}
+
+  /**
+   * @brief Always report a frame ready
+   * @return true always
+   */
+  bool FrameReady() const override { return true; }
+
+  /**
+   * @brief Access the frame contents
+   * @return a pointer to the valid text frame payload
+   */
+  const uint8_t *FrameData() const override { return frame.data(); }
+
+  /**
+   * @brief Measure the frame
+   * @return the length of the valid text frame payload
+   */
+  uint32_t FrameLength() const override { return static_cast<uint32_t>(frame.size()); }
+
+  /**
+   * @brief "Release" the frame, tripping the wire if Update() has decoded
+   * more than the ceiling worth of frames
+   */
+  void ClearFrame() override
+  {
+    if (clearCount++ >= CALL_CEILING)
+    {
+      throw LoopTripwire{};
+    }
+  }
+
+private:
+  /**
+   * @brief ClearFrame() calls beyond which Update() is deemed to be spinning.
+   */
+  static constexpr uint32_t CALL_CEILING{100000};
+  /**
+   * @brief Valid text frame payload served on every decode.
+   */
+  std::array<uint8_t, 3> frame{'1', ',', '2'};
+  /**
+   * @brief ClearFrame() calls so far.
+   */
+  uint32_t clearCount{0};
+};
+} // namespace
+
+TEST_CASE("Update() spinning on an endless source is detected and fails the test",
+          "[parser][liveness]")
+{
+  EndlessByteSource source;
+  FrameDecoder<64> framing;
+  TextArgsCodec<8, 64> codec;
+  CallbackDispatcher<1> dispatcher;
+  MessageParser parser(source, framing, codec, dispatcher);
+
+  bool loopDetected = false;
+  try
+  {
+    parser.Update();
+  }
+  catch (const LoopTripwire &)
+  {
+    loopDetected = true;
+  }
+
+  // A source that never runs dry must not keep Update() pumping: the
+  // tripwire fires only when the pump/decode loop spun past the ceiling.
+  REQUIRE_FALSE(loopDetected);
+}
+
+TEST_CASE("Update() spinning on framing that never releases is detected and fails the test",
+          "[parser][liveness]")
+{
+  LoopbackByteSource source; // finite; the spin can only come from the framing
+  NeverReleasingFraming framing;
+  TextArgsCodec<8, 64> codec;
+  CallbackDispatcher<1> dispatcher;
+  MessageParser parser(source, framing, codec, dispatcher);
+
+  bool loopDetected = false;
+  try
+  {
+    parser.Update();
+  }
+  catch (const LoopTripwire &)
+  {
+    loopDetected = true;
+  }
+
+  // Framing that never releases its frame must not keep the decode/dispatch
+  // loop spinning: the tripwire fires only when that loop spun past the
+  // ceiling.
+  REQUIRE_FALSE(loopDetected);
 }

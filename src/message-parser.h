@@ -95,6 +95,27 @@ public:
 
 private:
   /**
+   * @brief Pump the transport into the framing layer until a full frame
+   * arrives or the source drains
+   * @return true if a full frame is ready to decode
+   */
+  bool pumpSourceIntoFraming();
+
+  /**
+   * @brief Decode the ready frame and clear it from the framing layer
+   * @return the ParseResult describing the decode outcome
+   */
+  ParseResult decodeFrame();
+
+  /**
+   * @brief Dispatch the decoded frame through the message channel or the
+   * argument channel
+   * @return the ParseResult of the dispatch: OK, or EMPTY_PAYLOAD when an
+   * argument frame carried no arguments
+   */
+  ParseResult dispatchDecodedFrame();
+
+  /**
    * @brief The transport being pumped; never null, never reassigned.
    */
   ByteSource &byteSource;
