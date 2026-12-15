@@ -2,7 +2,7 @@
  * Desktop demo for the SerialMessage text command layout ("!id,arg,arg;").
  *
  * Reads standard input as the byte stream and runs the full pipeline:
- * StdinByteSource -> FrameDecoder -> TextArgsCodec -> message-ID dispatch.
+ * StdinByteSource -> FrameDecoder -> CsvCodec -> message-ID dispatch.
  * Type messages like "!128,4096,1;" and press Enter; press Ctrl-D to quit.
  *
  * Builds with examples/desktop-demo (see its CMakeLists.txt); run with
@@ -14,7 +14,7 @@
 
 #include "byte-source.h"
 #include "callbacks/callback-dispatcher.h"
-#include "codecs/text-args-codec.h"
+#include "codecs/csv-codec.h"
 #include "framing/frame-decoder.h"
 #include "message-parser.h"
 
@@ -110,7 +110,7 @@ int main()
 {
   StdinByteSource source;
   FrameDecoder<64> framing;
-  TextArgsCodec<8, 64> codec;
+  CsvCodec<8, 64> codec;
   CallbackDispatcher<4> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 

@@ -49,22 +49,21 @@ public:
 
   /**
    * @brief Decode a wire-format frame into the message
-   * @param frame frame contents (without the framing markers)
-   * @param length number of bytes in the frame
+   * @param frame the frame contents (without the framing markers)
    * @return ParseResult::OK, PARSE_ERROR on a malformed frame, or
    * FRAME_TOO_LARGE when the frame exceeds the codec's capacity
    */
-  Messageable::ParseResult Decode(const uint8_t *frame, uint32_t length) override
+  Messageable::ParseResult Decode(std::span<const uint8_t> frame) override
   {
-    if (length > MAX_FRAME_LENGTH)
+    if (frame.size() > MAX_FRAME_LENGTH)
     {
       return Messageable::ParseResult::FRAME_TOO_LARGE;
     }
 
     message.clear();
     EmbeddedProto::ReadBufferFixedSize<MAX_FRAME_LENGTH> readBuffer;
-    memcpy(readBuffer.get_data(), frame, length);
-    readBuffer.set_bytes_written(length);
+    memcpy(readBuffer.get_data(), frame.data(), frame.size());
+    readBuffer.set_bytes_written(static_cast<uint32_t>(frame.size()));
 
     return message.deserialize(readBuffer) == EmbeddedProto::Error::NO_ERRORS
                ? Messageable::ParseResult::OK

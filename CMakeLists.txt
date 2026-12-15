@@ -121,7 +121,7 @@ else()
     install(FILES
         src/codecs/frame-codec.h
         src/codecs/payload-codec.h
-        src/codecs/text-args-codec.h
+        src/codecs/csv-codec.h
         src/codecs/message-type-tag.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/codecs
     )

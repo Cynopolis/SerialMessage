@@ -2,7 +2,7 @@
  * ESP-IDF demo for the SerialMessage text command layout ("!id,arg,arg;").
  *
  * A CSV-style frame is fed through the pipeline: LoopbackByteSource ->
- * FrameDecoder -> TextArgsCodec -> message-ID dispatch. The core parser is
+ * FrameDecoder -> CsvCodec -> message-ID dispatch. The core parser is
  * pure C++ and needs no hardware, so this demo feeds a message through it
  * directly. The hardware ByteSource adapters in src/hardware-drivers are not
  * used here (see the project CMakeLists.txt for how to enable them).
@@ -13,7 +13,7 @@
 
 #include "byte-source.h"
 #include "callbacks/callback-dispatcher.h"
-#include "codecs/text-args-codec.h"
+#include "codecs/csv-codec.h"
 #include "framing/frame-decoder.h"
 #include "message-parser.h"
 #include "messageable.h"
@@ -63,7 +63,7 @@ extern "C" void app_main(void)
 {
   LoopbackByteSource source;
   FrameDecoder<64> framing;
-  TextArgsCodec<8, 64> codec;
+  CsvCodec<8, 64> codec;
   CallbackDispatcher<1> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 

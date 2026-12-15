@@ -49,7 +49,7 @@ Messageable::ParseResult MessageParser::decodeFrame()
 {
   // The codec reports the outcome in the parser's own result type, so the
   // status flows through untouched.
-  const Messageable::ParseResult status = codec.Decode(framing.FrameData(), framing.FrameLength());
+  const Messageable::ParseResult status = codec.Decode(framing.FrameData());
   framing.ClearFrame();
   return status;
 }

@@ -13,12 +13,10 @@
 #include "messageable.h"
 
 #include <cstdint>
+#include <span>
 
 /**
  * @brief A payload codec decoding frames into typed payloads.
- *
- * Implementations own their storage; decoded values are exposed as views
- * valid until the next Decode() call.
  */
 class FrameCodec
 {
@@ -34,11 +32,10 @@ public:
 
   /**
    * @brief Decode a frame into this codec's payload
-   * @param frame frame contents (without the framing markers)
-   * @param length number of bytes in the frame
+   * @param frame the frame contents (without the framing markers)
    * @return the ParseResult describing the outcome
    */
-  virtual Messageable::ParseResult Decode(const uint8_t *frame, uint32_t length) = 0;
+  virtual Messageable::ParseResult Decode(std::span<const uint8_t> frame) = 0;
 
   /**
    * @brief The message ID this frame routes to

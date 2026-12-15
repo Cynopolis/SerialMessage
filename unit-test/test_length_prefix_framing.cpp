@@ -39,8 +39,8 @@ void feed(LengthPrefixedFraming<Capacity> &framing, const std::vector<uint8_t> &
 template <uint32_t Capacity>
 std::string frameAsString(const LengthPrefixedFraming<Capacity> &framing)
 {
-  return std::string(reinterpret_cast<const char *>(framing.FrameData()),
-                     framing.FrameLength());
+  const std::span<const uint8_t> frame = framing.FrameData();
+  return std::string(reinterpret_cast<const char *>(frame.data()), frame.size());
 }
 } // namespace
 
@@ -52,7 +52,7 @@ TEST_CASE("A complete frame is emitted once the payload arrives", "[length-prefi
 
   REQUIRE(framing.FrameReady());
   REQUIRE(frameAsString(framing) == "abc");
-  REQUIRE(framing.FrameLength() == 3);
+  REQUIRE(framing.FrameData().size() == 3);
 }
 
 TEST_CASE("A frame is not ready before the last payload byte", "[length-prefix]")
@@ -73,7 +73,7 @@ TEST_CASE("A zero-length header delivers an empty frame", "[length-prefix]")
   feed(framing, {0});
 
   REQUIRE(framing.FrameReady());
-  REQUIRE(framing.FrameLength() == 0);
+  REQUIRE(framing.FrameData().size() == 0);
   REQUIRE(frameAsString(framing) == "");
 }
 
@@ -86,8 +86,8 @@ TEST_CASE("Opaque bytes survive, including delimiter-like values", "[length-pref
   feed(framing, {4, 0x00, '!', ';', 0xFF});
 
   REQUIRE(framing.FrameReady());
-  REQUIRE(framing.FrameLength() == 4);
-  const uint8_t *data = framing.FrameData();
+  REQUIRE(framing.FrameData().size() == 4);
+  const std::span<const uint8_t> data = framing.FrameData();
   REQUIRE(data[0] == 0x00);
   REQUIRE(data[1] == '!');
   REQUIRE(data[2] == ';');
@@ -146,7 +146,7 @@ TEST_CASE("A payload of exactly capacity survives intact", "[length-prefix][buff
   feed(framing, {8, '1', '2', '3', '4', '5', '6', '7', '8'});
 
   REQUIRE(framing.FrameReady());
-  REQUIRE(framing.FrameLength() == 8);
+  REQUIRE(framing.FrameData().size() == 8);
   REQUIRE(frameAsString(framing) == "12345678");
 }
 
@@ -176,5 +176,5 @@ TEST_CASE("A 255-byte declaration against a large buffer is honored", "[length-p
   feed(framing, frame);
 
   REQUIRE(framing.FrameReady());
-  REQUIRE(framing.FrameLength() == 255);
+  REQUIRE(framing.FrameData().size() == 255);
 }

@@ -17,13 +17,13 @@ All messages must also begin with an `!` and end with an `;`.
 
 ```cpp
 #include "message-parser.h"
-#include "codecs/text-args-codec.h"
+#include "codecs/csv-codec.h"
 #include "framing/frame-decoder.h"
 #include "callbacks/callback-dispatcher.h"
 
 SerialByteSource serialSource(Serial, 115200);
 FrameDecoder<128> framing;                 // splits "!id,args...;", 128-byte buffer
-TextArgsCodec<8, 64> codec;                // up to 8 int32 args per frame
+CsvCodec<8, 64> codec;                // up to 8 int32 args per frame
 CallbackDispatcher<4> dispatcher;          // 4 handlers, matched by message ID
 MessageParser parser(serialSource, framing, codec, dispatcher);
 
@@ -99,7 +99,7 @@ target_link_libraries(app PRIVATE SerialMessage::message-parser)
 
 `idf_component.yml` at the repository root makes this an ESP-IDF managed component (name: `serial-message`). The root `CMakeLists.txt` detects component mode and registers the core parser, which is pure C++20 (`std::span`) with no IDF dependencies. Two demo projects build against the repository via `EXTRA_COMPONENT_DIRS`:
 
-- `examples/csv-demo` — the text command layout (`!id,arg,arg;`) through `FrameDecoder` + `TextArgsCodec`.
+- `examples/csv-demo` — the text command layout (`!id,arg,arg;`) through `FrameDecoder` + `CsvCodec`.
 - `examples/protobuf-demo` — the binary path: `LengthPrefixedFraming` + `ProtobufCodec` + type-tagged dispatch (fetches the Embedded Proto headers on first configure).
 
 For running on a PC instead of a microcontroller, `examples/desktop-demo` builds two native executables against the library (the parser is pure C++ and hardware-free):

@@ -11,7 +11,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "callbacks/callback-dispatcher.h"
-#include "codecs/text-args-codec.h"
+#include "codecs/csv-codec.h"
 #include "framing/frame-decoder.h"
 #include "loopback_byte_source.h"
 #include "message-parser.h"
@@ -42,7 +42,7 @@ struct ParserFixture
   /**
   * @brief The text argument codec.
   */
-  TextArgsCodec<MAX_ARGS, FRAME_CAPACITY> codec;
+  CsvCodec<MAX_ARGS, FRAME_CAPACITY> codec;
   /**
   * @brief The dispatch table receiving decoded results.
   */
@@ -390,17 +390,16 @@ class SampleMessageCodec : public FrameCodec
 public:
   /**
    * @brief Decode a frame into the sample message
-   * @param frame frame contents (without the framing markers)
-   * @param length number of bytes in the frame
+   * @param frame the frame contents (without the framing markers)
    * @return the ParseResult describing the outcome
    */
-  Messageable::ParseResult Decode(const uint8_t *frame, uint32_t length) override
+  Messageable::ParseResult Decode(std::span<const uint8_t> frame) override
   {
-    if (length > MAX_FRAME_LENGTH)
+    if (frame.size() > MAX_FRAME_LENGTH)
     {
       return Messageable::ParseResult::FRAME_TOO_LARGE;
     }
-    if (length == 0)
+    if (frame.empty())
     {
       return Messageable::ParseResult::PARSE_ERROR;
     }
@@ -622,15 +621,9 @@ public:
 
   /**
    * @brief Access the frame contents
-   * @return a pointer to the valid text frame payload
+   * @return a view over the valid text frame payload
    */
-  const uint8_t *FrameData() const override { return frame.data(); }
-
-  /**
-   * @brief Measure the frame
-   * @return the length of the valid text frame payload
-   */
-  uint32_t FrameLength() const override { return static_cast<uint32_t>(frame.size()); }
+  std::span<const uint8_t> FrameData() const override { return frame; }
 
   /**
    * @brief "Release" the frame, tripping the wire if Update() has decoded
@@ -665,7 +658,7 @@ TEST_CASE("Update() spinning on an endless source is detected and fails the test
 {
   EndlessByteSource source{"!1,2;"};
   FrameDecoder<64> framing;
-  TextArgsCodec<8, 64> codec;
+  CsvCodec<8, 64> codec;
   CallbackDispatcher<1> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 
@@ -692,7 +685,7 @@ TEST_CASE(
   // ever completes a frame, so the pump itself would spin.
   EndlessByteSource source{"x"};
   FrameDecoder<64> framing;
-  TextArgsCodec<8, 64> codec;
+  CsvCodec<8, 64> codec;
   CallbackDispatcher<1> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 
@@ -717,7 +710,7 @@ TEST_CASE("Update() spinning on framing that never releases is detected and fail
 {
   LoopbackByteSource source; // finite; the spin can only come from the framing
   NeverReleasingFraming framing;
-  TextArgsCodec<8, 64> codec;
+  CsvCodec<8, 64> codec;
   CallbackDispatcher<1> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 

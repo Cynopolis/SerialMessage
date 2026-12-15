@@ -26,26 +26,6 @@ template <uint32_t FRAME_CAPACITY>
 class FrameDecoder : public Framing
 {
 public:
-  /**
-  * @brief Marker that starts a text frame.
-  */
-  static constexpr char START_MARKER = '!';
-  /**
-  * @brief Marker that ends a text frame.
-  */
-  static constexpr char END_MARKER = ';';
-
-  /** 
-  * @brief Lifecycle states of the framing state machine. 
-  */
-  enum class State : uint8_t
-  {
-    IDLE,      ///< waiting for the start marker
-    RECEIVING, ///< inside a frame, accumulating characters
-    COMPLETE,  ///< a full frame is available; ignored until ClearFrame()
-    OVERLONG   ///< frame exceeded the buffer; discarded at the end marker
-  };
-
   FrameDecoder() = default;
   ~FrameDecoder() override = default;
 
@@ -69,13 +49,13 @@ public:
     switch (state)
     {
     case State::IDLE:
-      processIdleByte(character);
+      checkByteForStartMarker(character);
       break;
     case State::RECEIVING:
       processFrameByte(character);
       break;
     case State::OVERLONG:
-      processOverlongByte(character);
+      processByteWhenBufferFull(character);
       break;
     case State::COMPLETE:
       // No-op: the parser stops feeding until ClearFrame() releases it.
@@ -91,21 +71,15 @@ public:
 
   /**
    * @brief Access the completed frame contents.
-   * @return the frame bytes (valid while FrameReady(); read FrameLength()
-   * bytes — the marker-delimited text format is ASCII by convention, but the
-   * framing layer itself carries opaque bytes)
+   * @return a view over the frame bytes, covering exactly the completed
+   * frame (valid while FrameReady() — the marker-delimited text format is
+   * ASCII by convention, but the framing layer itself carries opaque bytes)
    */
-  const uint8_t *FrameData() const override { return buffer.data(); }
+  std::span<const uint8_t> FrameData() const override { return {buffer.data(), frameLength}; }
 
   /**
-   * @brief Measure the completed frame.
-   * @return number of characters in the completed frame
+   * @brief Release a completed frame; the decoder returns to IDLE.
    */
-  uint32_t FrameLength() const override { return frameLength; }
-
-  /**
-  * @brief Release a completed frame; the decoder returns to IDLE.
-  */
   void ClearFrame() override { state = State::IDLE; }
 
 private:
@@ -116,7 +90,7 @@ private:
    * ignored until a frame begins.
    * @param character the next byte from the stream
    */
-  void processIdleByte(uint8_t character)
+  void checkByteForStartMarker(uint8_t character)
   {
     if (character == START_MARKER)
     {
@@ -161,7 +135,7 @@ private:
    * is honored.
    * @param character the next byte from the stream
    */
-  void processOverlongByte(uint8_t character)
+  void processByteWhenBufferFull(uint8_t character)
   {
     if (character == END_MARKER)
     {
@@ -171,19 +145,39 @@ private:
   }
 
   /**
-  * @brief Storage for the frame currently being received.
-  */
+   * @brief Lifecycle states of the framing state machine.
+   */
+  enum class State : uint8_t
+  {
+    IDLE,      ///< waiting for the start marker
+    RECEIVING, ///< inside a frame, accumulating characters
+    COMPLETE,  ///< a full frame is available; ignored until ClearFrame()
+    OVERLONG   ///< frame exceeded the buffer; discarded at the end marker
+  };
+
+  /**
+   * @brief Marker that starts a text frame.
+   */
+  static constexpr char START_MARKER = '!';
+  /**
+   * @brief Marker that ends a text frame.
+   */
+  static constexpr char END_MARKER = ';';
+
+  /**
+   * @brief Storage for the frame currently being received.
+   */
   std::array<uint8_t, FRAME_CAPACITY> buffer{};
   /**
-  * @brief Write position within buffer; never reaches FRAME_CAPACITY - 1.
-  */
+   * @brief Write position within buffer; never reaches FRAME_CAPACITY - 1.
+   */
   uint32_t bufferIndex{0};
   /**
-  * @brief Length of the most recent completed frame.
-  */
+   * @brief Length of the most recent completed frame.
+   */
   uint32_t frameLength{0};
   /**
-  * @brief Current state of the framing state machine.
-  */
+   * @brief Current state of the framing state machine.
+   */
   State state{State::IDLE};
 };

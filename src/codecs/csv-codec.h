@@ -1,7 +1,7 @@
 /**
- * @file text-args-codec.h
- * @brief Text payload codec: decodes frames of the form "aaa,bbb,ccc" into
- * a fixed array of int32 arguments.
+ * @file csv-codec.h
+ * @brief CSV payload codec: decodes comma-separated frames of the form
+ * "aaa,bbb,ccc" into a fixed array of int32 arguments.
  *
  * The PayloadCodec implementation for comma-separated text frames.
  * It owns its scratch buffer because strtok() destroys the frame in place.
@@ -18,13 +18,6 @@
 
 /**
  * @brief Decodes comma-separated int32 text payloads.
- *
- * Consecutive commas are collapsed ("1,,2" yields two arguments) and
- * non-numeric tokens parse via the strtol-based atoi() equivalent (so
- * "1!2" yields 1). Tokens that do not fit an int32 saturate at
- * INT32_MAX / INT32_MIN instead of invoking atoi()'s undefined overflow
- * behavior.
- *
  * @tparam MAX_ARGS maximum number of arguments retained. A frame with more
  * arguments than this does NOT overflow: decoding stops at the capacity and
  * returns ParseResult::TOO_MANY_ARGS, keeping the arguments parsed so far.
@@ -32,34 +25,34 @@
  * at least as large as the longest frame the framing layer can produce.
  */
 template <uint32_t MAX_ARGS, uint32_t MAX_FRAME_LENGTH>
-class TextArgsCodec : public PayloadCodec
+class CsvCodec : public PayloadCodec
 {
 public:
-  TextArgsCodec() = default;
-  ~TextArgsCodec() override = default;
+  CsvCodec() = default;
+  ~CsvCodec() override = default;
 
   // Owns fixed buffers; neither copyable nor movable.
-  TextArgsCodec(const TextArgsCodec &) = delete;
-  TextArgsCodec &operator=(const TextArgsCodec &) = delete;
-  TextArgsCodec(TextArgsCodec &&) = delete;
-  TextArgsCodec &operator=(TextArgsCodec &&) = delete;
+  CsvCodec(const CsvCodec &) = delete;
+  CsvCodec &operator=(const CsvCodec &) = delete;
+  CsvCodec(CsvCodec &&) = delete;
+  CsvCodec &operator=(CsvCodec &&) = delete;
 
   /**
    * @brief Decode a frame into the arguments array.
-   * @param frame frame contents (without the framing markers)
-   * @param length number of bytes in the frame
+   * @param frame the frame contents (without the framing markers)
    * @return ParseResult::OK, or TOO_MANY_ARGS if the frame exceeds capacity
    */
-  Messageable::ParseResult Decode(const uint8_t *frame, uint32_t length) override
+  Messageable::ParseResult Decode(std::span<const uint8_t> frame) override
   {
     // strtok() replaces commas with \0, so work on a private copy. Text
     // frames are ASCII by convention, so reinterpreting the opaque frame
     // bytes as char for the tokenizer is safe.
+    uint32_t length = static_cast<uint32_t>(frame.size());
     if (length >= MAX_FRAME_LENGTH)
     {
       length = MAX_FRAME_LENGTH - 1; // defensive clamp; the framing never exceeds
     }
-    memcpy(scratch.data(), frame, length);
+    memcpy(scratch.data(), frame.data(), length);
     scratch[length] = '\0';
 
     populatedArguments = 0;
@@ -120,15 +113,15 @@ private:
   }
 
   /**
-  * @brief Scratch copy of the frame; strtok() destroys its input.
-  */
+   * @brief Scratch copy of the frame; strtok() destroys its input.
+   */
   std::array<char, MAX_FRAME_LENGTH> scratch{};
   /**
-  * @brief Storage for the decoded arguments.
-  */
+   * @brief Storage for the decoded arguments.
+   */
   std::array<int32_t, MAX_ARGS> arguments{};
   /**
-  * @brief Number of arguments populated by the most recent Decode().
-  */
+   * @brief Number of arguments populated by the most recent Decode().
+   */
   uint32_t populatedArguments{0};
 };

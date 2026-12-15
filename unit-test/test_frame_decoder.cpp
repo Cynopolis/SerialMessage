@@ -37,8 +37,8 @@ void feed(FrameDecoder<Capacity> &decoder, const char *bytes)
 template <uint32_t Capacity>
 std::string frameAsString(const FrameDecoder<Capacity> &decoder)
 {
-  return std::string(reinterpret_cast<const char *>(decoder.FrameData()),
-                     decoder.FrameLength());
+  const std::span<const uint8_t> frame = decoder.FrameData();
+  return std::string(reinterpret_cast<const char *>(frame.data()), frame.size());
 }
 } // namespace
 
@@ -50,7 +50,7 @@ TEST_CASE("A complete frame is emitted on the end marker", "[decoder]")
 
   REQUIRE(decoder.FrameReady());
   REQUIRE(frameAsString(decoder) == "128,4096");
-  REQUIRE(decoder.FrameLength() == 8);
+  REQUIRE(decoder.FrameData().size() == 8);
 }
 
 TEST_CASE("A frame is not ready before the end marker", "[decoder]")
@@ -87,7 +87,7 @@ TEST_CASE("Empty frame delivers a zero-length payload", "[decoder]")
   feed(decoder, "!;");
 
   REQUIRE(decoder.FrameReady());
-  REQUIRE(decoder.FrameLength() == 0);
+  REQUIRE(decoder.FrameData().size() == 0);
   REQUIRE(frameAsString(decoder) == "");
 }
 
@@ -131,7 +131,7 @@ TEST_CASE("Frame of exactly capacity-1 characters survives intact", "[decoder][b
   feed(decoder, "!1234567;");
 
   REQUIRE(decoder.FrameReady());
-  REQUIRE(decoder.FrameLength() == 7);
+  REQUIRE(decoder.FrameData().size() == 7);
   REQUIRE(frameAsString(decoder) == "1234567");
 }
 
