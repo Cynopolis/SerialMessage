@@ -51,14 +51,14 @@ public:
    * @brief Decode a wire-format frame into the message
    * @param frame frame contents (without the framing markers)
    * @param length number of bytes in the frame
-   * @return DecodeStatus::OK, PARSE_ERROR on a malformed frame, or
+   * @return ParseResult::OK, PARSE_ERROR on a malformed frame, or
    * FRAME_TOO_LARGE when the frame exceeds the codec's capacity
    */
-  DecodeStatus Decode(const uint8_t *frame, uint32_t length) override
+  Messageable::ParseResult Decode(const uint8_t *frame, uint32_t length) override
   {
     if (length > MAX_FRAME_LENGTH)
     {
-      return DecodeStatus::FRAME_TOO_LARGE;
+      return Messageable::ParseResult::FRAME_TOO_LARGE;
     }
 
     message.clear();
@@ -67,8 +67,8 @@ public:
     readBuffer.set_bytes_written(length);
 
     return message.deserialize(readBuffer) == EmbeddedProto::Error::NO_ERRORS
-               ? DecodeStatus::OK
-               : DecodeStatus::PARSE_ERROR;
+               ? Messageable::ParseResult::OK
+               : Messageable::ParseResult::PARSE_ERROR;
   }
 
   /**

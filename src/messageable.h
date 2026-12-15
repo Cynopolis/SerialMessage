@@ -17,7 +17,10 @@ class Messageable
 {
 public:
   /**
-   * @brief What a single Update() pump produced.
+   * @brief The outcome of decoding a frame or of a single Update() pump.
+   * Codecs return the decode subset (OK, TOO_MANY_ARGS, PARSE_ERROR,
+   * FRAME_TOO_LARGE); the pump adds NO_DATA and EMPTY_PAYLOAD, which only
+   * the parser can observe.
    */
   enum class ParseResult : uint8_t
   {

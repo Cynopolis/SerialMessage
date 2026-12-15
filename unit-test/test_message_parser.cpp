@@ -346,20 +346,20 @@ public:
    * @brief Decode a frame into the sample message
    * @param frame frame contents (without the framing markers)
    * @param length number of bytes in the frame
-   * @return the DecodeStatus describing the outcome
+   * @return the ParseResult describing the outcome
    */
-  DecodeStatus Decode(const uint8_t *frame, uint32_t length) override
+  Messageable::ParseResult Decode(const uint8_t *frame, uint32_t length) override
   {
     if (length > MAX_FRAME_LENGTH)
     {
-      return DecodeStatus::FRAME_TOO_LARGE;
+      return Messageable::ParseResult::FRAME_TOO_LARGE;
     }
     if (length == 0)
     {
-      return DecodeStatus::PARSE_ERROR;
+      return Messageable::ParseResult::PARSE_ERROR;
     }
     message.value = static_cast<int32_t>(frame[0] - '0');
-    return DecodeStatus::OK;
+    return Messageable::ParseResult::OK;
   }
 
   /**

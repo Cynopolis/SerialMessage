@@ -27,7 +27,7 @@
  *
  * @tparam MAX_ARGS maximum number of arguments retained. A frame with more
  * arguments than this does NOT overflow: decoding stops at the capacity and
- * returns DecodeStatus::TOO_MANY_ARGS, keeping the arguments parsed so far.
+ * returns ParseResult::TOO_MANY_ARGS, keeping the arguments parsed so far.
  * @tparam MAX_FRAME_LENGTH capacity of the internal scratch buffer; must be
  * at least as large as the longest frame the framing layer can produce.
  */
@@ -48,9 +48,9 @@ public:
    * @brief Decode a frame into the arguments array.
    * @param frame frame contents (without the framing markers)
    * @param length number of bytes in the frame
-   * @return DecodeStatus::OK, or TOO_MANY_ARGS if the frame exceeds capacity
+   * @return ParseResult::OK, or TOO_MANY_ARGS if the frame exceeds capacity
    */
-  DecodeStatus Decode(const uint8_t *frame, uint32_t length) override
+  Messageable::ParseResult Decode(const uint8_t *frame, uint32_t length) override
   {
     // strtok() replaces commas with \0, so work on a private copy. Text
     // frames are ASCII by convention, so reinterpreting the opaque frame
@@ -68,13 +68,13 @@ public:
     {
       if (populatedArguments >= MAX_ARGS)
       {
-        return DecodeStatus::TOO_MANY_ARGS; // stop; no out-of-bounds write
+        return Messageable::ParseResult::TOO_MANY_ARGS; // stop; no out-of-bounds write
       }
       arguments[populatedArguments] = parseSaturatedToken(token);
       populatedArguments++;
       token = strtok(nullptr, ","); // continue where the last call left off
     }
-    return DecodeStatus::OK;
+    return Messageable::ParseResult::OK;
   }
 
   /**

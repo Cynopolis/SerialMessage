@@ -57,7 +57,7 @@ TEST_CASE("A wire-format frame decodes into the message", "[protobuf]")
   const std::vector<uint8_t> bytes = encodeReading(7, 1.5f);
 
   REQUIRE(codec.Decode(bytes.data(), static_cast<uint32_t>(bytes.size())) ==
-          DecodeStatus::OK);
+          Messageable::ParseResult::OK);
 
   const auto *message = static_cast<const sensor::Reading *>(codec.Message());
   REQUIRE(message != nullptr);
@@ -82,7 +82,7 @@ TEST_CASE("A malformed frame reports PARSE_ERROR", "[protobuf]")
   // deserializer runs out of buffer mid-field.
   const std::vector<uint8_t> truncated{0x08};
 
-  REQUIRE(codec.Decode(truncated.data(), truncated.size()) == DecodeStatus::PARSE_ERROR);
+  REQUIRE(codec.Decode(truncated.data(), truncated.size()) == Messageable::ParseResult::PARSE_ERROR);
 }
 
 TEST_CASE("An oversized frame reports FRAME_TOO_LARGE", "[protobuf]")
@@ -90,11 +90,11 @@ TEST_CASE("An oversized frame reports FRAME_TOO_LARGE", "[protobuf]")
   SensorReadingCodec codec; // capacity 64
   const std::vector<uint8_t> oversized(65, 0x41);
 
-  REQUIRE(codec.Decode(oversized.data(), oversized.size()) == DecodeStatus::FRAME_TOO_LARGE);
+  REQUIRE(codec.Decode(oversized.data(), oversized.size()) == Messageable::ParseResult::FRAME_TOO_LARGE);
 
   // Exactly at capacity is accepted (and may still fail to parse).
   const std::vector<uint8_t> atCapacity(64, 0x41);
-  REQUIRE(codec.Decode(atCapacity.data(), atCapacity.size()) != DecodeStatus::FRAME_TOO_LARGE);
+  REQUIRE(codec.Decode(atCapacity.data(), atCapacity.size()) != Messageable::ParseResult::FRAME_TOO_LARGE);
 }
 
 TEST_CASE("Decoding a new frame replaces the previous message", "[protobuf]")
@@ -104,9 +104,9 @@ TEST_CASE("Decoding a new frame replaces the previous message", "[protobuf]")
   const std::vector<uint8_t> second = encodeReading(9, 3.5f);
 
   REQUIRE(codec.Decode(first.data(), static_cast<uint32_t>(first.size())) ==
-          DecodeStatus::OK);
+          Messageable::ParseResult::OK);
   REQUIRE(codec.Decode(second.data(), static_cast<uint32_t>(second.size())) ==
-          DecodeStatus::OK);
+          Messageable::ParseResult::OK);
 
   const auto *message = static_cast<const sensor::Reading *>(codec.Message());
   REQUIRE(message->get_value() == 9);

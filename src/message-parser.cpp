@@ -47,21 +47,11 @@ bool MessageParser::pumpSourceIntoFraming()
 
 Messageable::ParseResult MessageParser::decodeFrame()
 {
-  const DecodeStatus status = codec.Decode(framing.FrameData(), framing.FrameLength());
+  // The codec reports the outcome in the parser's own result type, so the
+  // status flows through untouched.
+  const Messageable::ParseResult status = codec.Decode(framing.FrameData(), framing.FrameLength());
   framing.ClearFrame();
-  switch (status)
-  {
-  case DecodeStatus::OK:
-    return ParseResult::OK;
-  case DecodeStatus::TOO_MANY_ARGS:
-    // Dropped frames report their reason instead of silently truncating.
-    return ParseResult::TOO_MANY_ARGS;
-  case DecodeStatus::FRAME_TOO_LARGE:
-    return ParseResult::FRAME_TOO_LARGE;
-  case DecodeStatus::PARSE_ERROR:
-  default:
-    return ParseResult::PARSE_ERROR;
-  }
+  return status;
 }
 
 Messageable::ParseResult MessageParser::dispatchDecodedFrame()
