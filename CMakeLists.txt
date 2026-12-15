@@ -79,6 +79,12 @@ else()
     target_compile_features(message-parser PUBLIC cxx_std_20)
     set_target_properties(message-parser PROPERTIES LINKER_LANGUAGE CXX)
 
+    # The Embedded Proto payload codec is optional: it drags in the
+    # Embedded Proto library, which consumers add themselves in ESP-IDF
+    # builds. Desktop builds fetch it for the tests when enabled.
+    option(SERIALMESSAGE_BUILD_PROTOBUF_CODEC
+           "Build the Embedded Proto payload codec and its tests" OFF)
+
     # Unit tests
     if(SERIALMESSAGE_BUILD_TESTS)
         enable_testing()
@@ -109,13 +115,22 @@ else()
     install(FILES
         src/framing/framing.h
         src/framing/frame-decoder.h
+        src/framing/length-prefix-frame-decoder.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/framing
     )
     install(FILES
+        src/codecs/frame-codec.h
         src/codecs/payload-codec.h
         src/codecs/text-args-codec.h
+        src/codecs/message-type-tag.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/codecs
     )
+    if(SERIALMESSAGE_BUILD_PROTOBUF_CODEC)
+        install(FILES
+            src/codecs/protobuf-codec.h
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/codecs
+        )
+    endif()
     install(FILES
         src/callbacks/message-callback.h
         src/callbacks/callback-dispatcher.h
