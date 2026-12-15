@@ -114,9 +114,15 @@ int main()
   CallbackDispatcher<4> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 
+  // The callback is the only consumer of the decoded args: it receives the
+  // payload by reference as the frame is dispatched.
   parser.RegisterCallback({128, [](const ArgsResult &args) {
-    std::printf("  -> handler for id 128 saw %" PRIu32 " args\n",
-                static_cast<uint32_t>(args.size()));
+    std::printf("  -> handler for id 128 saw %zu args:", args.size());
+    for (const int32_t arg : args)
+    {
+      std::printf(" %" PRId32, arg);
+    }
+    std::printf("\n");
   }});
 
   std::printf("type messages like \"!128,4096,1;\" and press Enter (Ctrl-D quits)\n");
@@ -127,12 +133,7 @@ int main()
     switch (result)
     {
     case Messageable::ParseResult::OK:
-      std::printf("received %" PRIu32 " args: ", parser.GetPopulatedArgs());
-      for (uint32_t i = 0; i < parser.GetPopulatedArgs(); i++)
-      {
-        std::printf("%" PRId32 "%s", parser.GetArgs()[i],
-                    (i + 1 < parser.GetPopulatedArgs()) ? ", " : "\n");
-      }
+      // The handler already printed the decoded args.
       break;
     case Messageable::ParseResult::EMPTY_PAYLOAD:
       std::printf("empty frame (\"!;\")\n");

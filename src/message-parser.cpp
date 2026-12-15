@@ -69,18 +69,6 @@ Messageable::ParseResult MessageParser::dispatchDecodedFrame()
   return result.size() > 0 ? ParseResult::OK : ParseResult::EMPTY_PAYLOAD;
 }
 
-std::span<const int32_t> MessageParser::GetArgs()
-{
-  return argsCodec != nullptr ? argsCodec->Args() : std::span<const int32_t>{};
-}
-
-uint32_t MessageParser::GetMaxArgs() { return argsCodec != nullptr ? argsCodec->MaxArgs() : 0; }
-
-uint32_t MessageParser::GetPopulatedArgs()
-{
-  return argsCodec != nullptr ? static_cast<uint32_t>(argsCodec->Args().size()) : 0;
-}
-
 bool MessageParser::RegisterCallback(const Callback &callback)
 {
   return callbackDispatcher.Register(callback);

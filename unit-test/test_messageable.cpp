@@ -11,8 +11,6 @@
  */
 #include <catch2/catch_test_macros.hpp>
 
-#include <array>
-#include <span>
 #include <type_traits>
 
 #include "callbacks/callback-dispatcher.h"
@@ -36,38 +34,11 @@ public:
   */
   Messageable::ParseResult Update() override { return Messageable::ParseResult::NO_DATA; }
   /**
-   * @brief Return a view of the args array
-   * @return a view over the single reported arg
-   */
-  std::span<const int32_t> GetArgs() override { return {args.data(), 1}; }
-  /**
-   * @brief Returns the capacity of the args array
-   * @return the fixed capacity of this fake (4)
-   */
-  uint32_t GetMaxArgs() override { return 4; }
-  /**
-   * @brief Returns the number of args populated by the most recent frame
-   * @return always 1 for this fake
-   */
-  uint32_t GetPopulatedArgs() override { return 1; }
-  /**
    * @brief Register a callback function (always succeeds for this fake)
    * @param callback ignored
    * @return true always
    */
   bool RegisterCallback(const Callback &) override { return true; }
-
-  /**
-   * @brief Set the single argument this fake reports
-   * @param value the argument value
-   */
-  void SetArgs(int32_t value) { args[0] = value; }
-
-private:
-  /**
-  * @brief Storage for the single reported argument.
-  */
-  std::array<int32_t, 4> args{};
 };
 } // namespace
 
@@ -99,18 +70,20 @@ TEST_CASE("Messageable works as a container type", "[messageable]")
   Messageable *parsers[] = {&composed, &handwritten};
 
   // Virtual dispatch through the base pointers.
-  REQUIRE(parsers[0]->GetMaxArgs() == 8);
-  REQUIRE(parsers[1]->GetMaxArgs() == 4);
   REQUIRE(parsers[0]->Update() == Messageable::ParseResult::NO_DATA);
   REQUIRE(parsers[1]->Update() == Messageable::ParseResult::NO_DATA);
+  REQUIRE(parsers[0]->RegisterCallback(Callback{128, [](const ArgsResult &) {}}));
+  REQUIRE(parsers[1]->RegisterCallback(Callback{128, [](const ArgsResult &) {}}));
 }
 
 TEST_CASE("Full parse and callback flow through a Messageable reference", "[messageable]")
 {
   static bool callbackFired = false;
   static int32_t seenFirstArg = 0;
+  static uint32_t seenArgCount = 0;
   callbackFired = false;
   seenFirstArg = 0;
+  seenArgCount = 0;
 
   LoopbackByteSource source;
   FrameDecoder<64> framing;
@@ -121,6 +94,7 @@ TEST_CASE("Full parse and callback flow through a Messageable reference", "[mess
 
   REQUIRE(parser.RegisterCallback(Callback{128, +[](const ArgsResult &result) -> void
                                            {
+                                             seenArgCount = static_cast<uint32_t>(result.size());
                                              seenFirstArg = result.size() > 0 ? result[0] : 0;
                                              callbackFired = true;
                                            }}));
@@ -130,5 +104,5 @@ TEST_CASE("Full parse and callback flow through a Messageable reference", "[mess
 
   REQUIRE(callbackFired);
   REQUIRE(seenFirstArg == 128);
-  REQUIRE(parser.GetPopulatedArgs() == 2);
+  REQUIRE(seenArgCount == 2);
 }

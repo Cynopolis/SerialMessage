@@ -10,7 +10,6 @@
 #include "codecs/payload-codec.h"
 #include "framing/framing.h"
 #include "messageable.h"
-#include <span>
 
 /**
  * @brief Pumps a ByteSource through framing, decoding, and dispatch.
@@ -53,27 +52,6 @@ public:
    * @return what this pump produced
    */
   ParseResult Update() override;
-
-  /**
-   * @brief Return a view of the args of the most recent frame
-   * @return a view over the args array (empty when the codec decodes
-   * messages instead of arguments)
-   */
-  std::span<const int32_t> GetArgs() override;
-
-  /**
-   * @brief Returns the capacity of the args array
-   * @return the maximum number of args the codec can hold
-   * (0 when the codec decodes messages instead of arguments)
-   */
-  uint32_t GetMaxArgs() override;
-
-  /**
-   * @brief Returns the number of args populated by the most recent frame
-   * @return the number of args that have been populated for the current
-   * message (0 when the codec decodes messages instead of arguments)
-   */
-  uint32_t GetPopulatedArgs() override;
 
   /**
    * @brief Register a callback function to be called when new data is received

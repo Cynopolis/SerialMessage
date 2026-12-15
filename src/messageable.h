@@ -11,7 +11,6 @@
 
 #include "callbacks/message-callback.h"
 #include <cstdint>
-#include <span>
 
 class Messageable
 {
@@ -47,25 +46,6 @@ public:
    * @return what this pump produced
    */
   virtual ParseResult Update() = 0;
-
-  /**
-   * @brief Return a view of the args of the most recent frame
-   * @return a view over the args array
-   */
-  virtual std::span<const int32_t> GetArgs() = 0;
-
-  /**
-   * @brief Returns the capacity of the args array
-   * @return the maximum number of args the parser can hold
-   */
-  virtual uint32_t GetMaxArgs() = 0;
-
-  /**
-   * @brief Returns the number of args populated by the most recent frame
-   * @return the number of args that have been populated for the current
-   * message
-   */
-  virtual uint32_t GetPopulatedArgs() = 0;
 
   /**
    * @brief Register a callback function to be called when new data is received

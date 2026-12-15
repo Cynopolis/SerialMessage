@@ -67,19 +67,20 @@ extern "C" void app_main(void)
   CallbackDispatcher<1> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 
-  source.Feed("!128,4096,-1;");
-  Messageable::ParseResult result = parser.Update();
+  // The callback is the only consumer of the decoded args: it receives the
+  // payload by reference as the frame is dispatched.
+  parser.RegisterCallback(Callback{128, [](const ArgsResult &args)
+                          {
+                            std::printf("received %zu args:", args.size());
+                            for (const int32_t arg : args)
+                            {
+                              std::printf(" %" PRId32, arg);
+                            }
+                            std::printf("\n");
+                          }});
 
-  if (result == Messageable::ParseResult::OK)
-  {
-    std::printf("received %" PRIu32 " args: ", parser.GetPopulatedArgs());
-    for (uint32_t i = 0; i < parser.GetPopulatedArgs(); i++)
-    {
-      std::printf("%" PRId32 "%s", parser.GetArgs()[i],
-                  (i + 1 < parser.GetPopulatedArgs()) ? ", " : "\n");
-    }
-  }
-  else
+  source.Feed("!128,4096,-1;");
+  if (parser.Update() != Messageable::ParseResult::OK)
   {
     std::printf("no message received\n");
   }
