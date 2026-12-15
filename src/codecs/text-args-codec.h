@@ -59,11 +59,11 @@ public:
     {
       length = MAX_FRAME_LENGTH - 1; // defensive clamp; the framing never exceeds
     }
-    memcpy(scratch, frame, length);
+    memcpy(scratch.data(), frame, length);
     scratch[length] = '\0';
 
     populatedArguments = 0;
-    char *token = strtok(scratch, ","); // get the first part
+    char *token = strtok(scratch.data(), ","); // get the first part
     while (token != nullptr)
     {
       if (populatedArguments >= MAX_ARGS)
@@ -122,7 +122,7 @@ private:
   /**
   * @brief Scratch copy of the frame; strtok() destroys its input.
   */
-  char scratch[MAX_FRAME_LENGTH];
+  std::array<char, MAX_FRAME_LENGTH> scratch{};
   /**
   * @brief Storage for the decoded arguments.
   */
