@@ -203,17 +203,16 @@ TEST_CASE("Two messages in one stream are delivered on separate updates", "[pars
   REQUIRE(fixture.lastArgs[1] == 4);
 }
 
-TEST_CASE("Empty payload reports EMPTY_PAYLOAD with zero args", "[parser]")
+TEST_CASE("Empty payload reports EMPTY_PAYLOAD and invokes no callback", "[parser]")
 {
   DefaultParserFixture fixture;
-  // An empty frame's message ID is 0, so a callback registered for 0 sees
-  // the dispatched (empty) payload.
+  // An empty frame has no message ID, so even a callback registered for 0
+  // must not fire.
   REQUIRE(fixture.Capture(0));
 
   fixture.source.Feed("!;");
   REQUIRE(fixture.parser.Update() == Messageable::ParseResult::EMPTY_PAYLOAD);
-  REQUIRE(fixture.dispatchCount == 1);
-  REQUIRE(fixture.lastCount == 0);
+  REQUIRE(fixture.dispatchCount == 0);
 }
 
 // Consecutive commas collapse, so "!,,1,2;" yields two args, not three.

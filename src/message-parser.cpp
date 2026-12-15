@@ -65,8 +65,14 @@ Messageable::ParseResult MessageParser::dispatchDecodedFrame()
   }
 
   const ArgsResult result = argsCodec->Args();
+  if (result.empty())
+  {
+    // An empty frame has no message ID: there is nothing to route, so no
+    // callback is invoked.
+    return ParseResult::EMPTY_PAYLOAD;
+  }
   callbackDispatcher.Dispatch(result, codec.MessageId());
-  return result.size() > 0 ? ParseResult::OK : ParseResult::EMPTY_PAYLOAD;
+  return ParseResult::OK;
 }
 
 bool MessageParser::RegisterCallback(const Callback &callback)
