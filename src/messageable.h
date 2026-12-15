@@ -53,5 +53,5 @@ public:
    * @return true if the callback was registered, false if the callback table
    * is full
    */
-  virtual bool RegisterCallback(const Callback &callback) = 0;
+  virtual bool RegisterCallback(const callbacks::Callback &callback) = 0;
 };

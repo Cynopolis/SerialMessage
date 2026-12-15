@@ -95,7 +95,7 @@ extern "C" void app_main(void)
   CallbackDispatcher<1, 2> dispatcher; // 1 args slot, 2 message handlers
   MessageParser parser(source, framing, codec, dispatcher);
 
-  parser.RegisterMessageCallback(MakeMessageCallback<sensor::Reading>(
+  parser.RegisterMessageCallback(callbacks::MakeMessageCallback<sensor::Reading>(
       0, [](const sensor::Reading &message) {
         std::printf("received reading: value=%" PRId32 " scale=%f\n",
                     message.get_value(), static_cast<double>(message.get_scale()));

@@ -1,7 +1,7 @@
 /**
  * @file test_message_channel.cpp
  * @brief Tests for the type-tagged message dispatch channel: the
- * MessageTypeTag trait, the MakeMessageCallback factory, and the
+ * MessageTypeTag trait, the callbacks::MakeMessageCallback factory, and the
  * CallbackDispatcher message table.
  */
 #include <catch2/catch_test_macros.hpp>
@@ -44,7 +44,7 @@ TEST_CASE("A registered handler receives its own message type", "[message-channe
   Temperature received{};
   bool called = false;
 
-  REQUIRE(dispatcher.RegisterMessageCallback(MakeMessageCallback<Temperature>(
+  REQUIRE(dispatcher.RegisterMessageCallback(callbacks::MakeMessageCallback<Temperature>(
       7, [&received, &called](const Temperature &message) {
         received = message;
         called = true;
@@ -62,7 +62,7 @@ TEST_CASE("A handler is skipped when the message type does not match", "[message
   MessageDispatcher dispatcher;
   bool called = false;
 
-  REQUIRE(dispatcher.RegisterMessageCallback(MakeMessageCallback<Temperature>(
+  REQUIRE(dispatcher.RegisterMessageCallback(callbacks::MakeMessageCallback<Temperature>(
       1, [&called](const Temperature &) { called = true; })));
 
   const Pressure message{1013};
@@ -76,7 +76,7 @@ TEST_CASE("A null-tag callback matches any message type", "[message-channel]")
   MessageDispatcher dispatcher;
   int calls = 0;
 
-  const MessageCallback anyType{9, nullptr, [&calls](const void *) { calls++; }};
+  const callbacks::MessageCallback anyType{9, nullptr, [&calls](const void *) { calls++; }};
   REQUIRE(dispatcher.RegisterMessageCallback(anyType));
 
   const Temperature temperature{1.0f};
@@ -93,9 +93,9 @@ TEST_CASE("Only matching handlers run among several registrations", "[message-ch
   int temperatureCalls = 0;
   int pressureCalls = 0;
 
-  REQUIRE(dispatcher.RegisterMessageCallback(MakeMessageCallback<Temperature>(
+  REQUIRE(dispatcher.RegisterMessageCallback(callbacks::MakeMessageCallback<Temperature>(
       1, [&temperatureCalls](const Temperature &) { temperatureCalls++; })));
-  REQUIRE(dispatcher.RegisterMessageCallback(MakeMessageCallback<Pressure>(
+  REQUIRE(dispatcher.RegisterMessageCallback(callbacks::MakeMessageCallback<Pressure>(
       2, [&pressureCalls](const Pressure &) { pressureCalls++; })));
 
   const Pressure message{1013};
@@ -109,9 +109,9 @@ TEST_CASE("Message registration fails once the table is full", "[message-channel
 {
   CallbackDispatcher<1, 1> dispatcher;
 
-  REQUIRE(dispatcher.RegisterMessageCallback(MakeMessageCallback<Temperature>(
+  REQUIRE(dispatcher.RegisterMessageCallback(callbacks::MakeMessageCallback<Temperature>(
       1, [](const Temperature &) {})));
-  REQUIRE_FALSE(dispatcher.RegisterMessageCallback(MakeMessageCallback<Temperature>(
+  REQUIRE_FALSE(dispatcher.RegisterMessageCallback(callbacks::MakeMessageCallback<Temperature>(
       2, [](const Temperature &) {})));
 }
 
@@ -119,7 +119,7 @@ TEST_CASE("A default-constructed message callback is skipped, not invoked", "[me
 {
   MessageDispatcher dispatcher;
 
-  REQUIRE(dispatcher.RegisterMessageCallback(MessageCallback{}));
+  REQUIRE(dispatcher.RegisterMessageCallback(callbacks::MessageCallback{}));
 
   // Reaching here without throwing proves the empty std::function was
   // skipped rather than called.
@@ -134,10 +134,10 @@ TEST_CASE("The message channel and the argument channel are independent",
   int argumentCalls = 0;
   int messageCalls = 0;
 
-  REQUIRE(dispatcher.Register(Callback{42, [&argumentCalls](const ArgsResult &) {
+  REQUIRE(dispatcher.Register(callbacks::Callback{42, [&argumentCalls](const callbacks::ArgsResult &) {
             argumentCalls++;
           }}));
-  REQUIRE(dispatcher.RegisterMessageCallback(MakeMessageCallback<Temperature>(
+  REQUIRE(dispatcher.RegisterMessageCallback(callbacks::MakeMessageCallback<Temperature>(
       42, [&messageCalls](const Temperature &) { messageCalls++; })));
 
   const std::span<const int32_t> args{};

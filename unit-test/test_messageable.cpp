@@ -38,7 +38,7 @@ public:
    * @param callback ignored
    * @return true always
    */
-  bool RegisterCallback(const Callback &) override { return true; }
+  bool RegisterCallback(const callbacks::Callback &) override { return true; }
 };
 } // namespace
 
@@ -72,8 +72,8 @@ TEST_CASE("Messageable works as a container type", "[messageable]")
   // Virtual dispatch through the base pointers.
   REQUIRE(parsers[0]->Update() == Messageable::ParseResult::NO_DATA);
   REQUIRE(parsers[1]->Update() == Messageable::ParseResult::NO_DATA);
-  REQUIRE(parsers[0]->RegisterCallback(Callback{128, [](const ArgsResult &) {}}));
-  REQUIRE(parsers[1]->RegisterCallback(Callback{128, [](const ArgsResult &) {}}));
+  REQUIRE(parsers[0]->RegisterCallback(callbacks::Callback{128, [](const callbacks::ArgsResult &) {}}));
+  REQUIRE(parsers[1]->RegisterCallback(callbacks::Callback{128, [](const callbacks::ArgsResult &) {}}));
 }
 
 TEST_CASE("Full parse and callback flow through a Messageable reference", "[messageable]")
@@ -92,7 +92,7 @@ TEST_CASE("Full parse and callback flow through a Messageable reference", "[mess
   MessageParser implementation(source, framing, codec, dispatcher);
   Messageable &parser = implementation;
 
-  REQUIRE(parser.RegisterCallback(Callback{128, +[](const ArgsResult &result) -> void
+  REQUIRE(parser.RegisterCallback(callbacks::Callback{128, +[](const callbacks::ArgsResult &result) -> void
                                            {
                                              seenArgCount = static_cast<uint32_t>(result.size());
                                              seenFirstArg = result.size() > 0 ? result[0] : 0;

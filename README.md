@@ -27,7 +27,7 @@ CsvCodec<8, 64> codec;                // up to 8 int32 args per frame
 CallbackDispatcher<4> dispatcher;          // 4 handlers, matched by message ID
 MessageParser parser(serialSource, framing, codec, dispatcher);
 
-parser.RegisterCallback({128, [](const ArgsResult &args) {
+parser.RegisterCallback({128, [](const callbacks::ArgsResult &args) {
   // args[0], args[1], ... — the ints decoded from "!128,4096,1;"
 }});
 ```
@@ -48,7 +48,7 @@ ProtobufCodec<sensor::Reading, 127> codec;   // generated Embedded Proto message
 CallbackDispatcher<1, 4> dispatcher;         // 1 args slot, 4 message handlers
 MessageParser parser(serialSource, framing, codec, dispatcher);
 
-parser.RegisterMessageCallback(MakeMessageCallback<sensor::Reading>(
+parser.RegisterMessageCallback(callbacks::MakeMessageCallback<sensor::Reading>(
     0, [](const sensor::Reading &reading) {
       // reading.get_value(), reading.get_scale(), ...
     }));

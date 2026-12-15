@@ -69,7 +69,7 @@ extern "C" void app_main(void)
 
   // The callback is the only consumer of the decoded args: it receives the
   // payload by reference as the frame is dispatched.
-  parser.RegisterCallback(Callback{128, [](const ArgsResult &args)
+  parser.RegisterCallback(callbacks::Callback{128, [](const callbacks::ArgsResult &args)
                           {
                             std::printf("received %zu args:", args.size());
                             for (const int32_t arg : args)

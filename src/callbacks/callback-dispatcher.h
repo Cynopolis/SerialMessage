@@ -36,21 +36,21 @@ public:
    * @param callback the callback to register, with the message ID it handles
    * @return true if the callback was registered, false if the table is full
    */
-  virtual bool Register(const Callback &callback) = 0;
+  virtual bool Register(const callbacks::Callback &callback) = 0;
 
   /**
    * @brief Invoke every handler registered for the message ID
    * @param result the decoded payload to dispatch
    * @param messageID the message ID the payload decodes to
    */
-  virtual void Dispatch(const ArgsResult &result, int32_t messageID) = 0;
+  virtual void Dispatch(const callbacks::ArgsResult &result, int32_t messageID) = 0;
 
   /**
    * @brief Register a handler for message-style payloads
-   * @param callback the callback to register, built by MakeMessageCallback
+   * @param callback the callback to register, built by callbacks::MakeMessageCallback
    * @return true if the callback was registered, false if the table is full
    */
-  virtual bool RegisterMessageCallback(const MessageCallback &callback) = 0;
+  virtual bool RegisterMessageCallback(const callbacks::MessageCallback &callback) = 0;
 
   /**
    * @brief Invoke every handler registered for the message's type
@@ -84,7 +84,7 @@ public:
    * @param callback the callback to register, with the message ID it handles
    * @return true if the callback was registered, false if the table is full
    */
-  bool Register(const Callback &callback) override
+  bool Register(const callbacks::Callback &callback) override
   {
     if (numRegisteredCallbacks >= MAX_CALLBACKS)
     {
@@ -100,13 +100,13 @@ public:
    * @param result the decoded payload to dispatch
    * @param messageID the message ID the payload decodes to
    */
-  void Dispatch(const ArgsResult &result, int32_t messageID) override
+  void Dispatch(const callbacks::ArgsResult &result, int32_t messageID) override
   {
     for (uint32_t i = 0; i < numRegisteredCallbacks; i++)
     {
       if (callbacks[i].messageID == messageID)
       {
-        // A default-constructed Callback has no handler; calling an empty
+        // A default-constructed callbacks::Callback has no handler; calling an empty
         // std::function would throw, so skip it rather than crash the pump.
         if (callbacks[i].handler)
         {
@@ -124,10 +124,10 @@ public:
 
   /**
    * @brief Register a handler for message-style payloads
-   * @param callback the callback to register, built by MakeMessageCallback
+   * @param callback the callback to register, built by callbacks::MakeMessageCallback
    * @return true if the callback was registered, false if the table is full
    */
-  bool RegisterMessageCallback(const MessageCallback &callback) override
+  bool RegisterMessageCallback(const callbacks::MessageCallback &callback) override
   {
     if (numRegisteredMessageCallbacks >= MAX_MESSAGE_CALLBACKS)
     {
@@ -153,7 +153,7 @@ public:
       if (messageCallbacks[i].messageType == nullptr ||
           messageCallbacks[i].messageType == messageType)
       {
-        // A default-constructed MessageCallback has no handler; calling an
+        // A default-constructed callbacks::MessageCallback has no handler; calling an
         // empty std::function would throw, so skip it rather than crash.
         if (messageCallbacks[i].handler)
         {
@@ -173,7 +173,7 @@ private:
   /**
   * @brief Table of registered callbacks.
   */
-  std::array<Callback, MAX_CALLBACKS> callbacks{};
+  std::array<callbacks::Callback, MAX_CALLBACKS> callbacks{};
   /**
   * @brief Number currently registered callbacks.
   */
@@ -181,7 +181,7 @@ private:
   /**
   * @brief Table of registered message callbacks.
   */
-  std::array<MessageCallback, MAX_MESSAGE_CALLBACKS> messageCallbacks{};
+  std::array<callbacks::MessageCallback, MAX_MESSAGE_CALLBACKS> messageCallbacks{};
   /**
   * @brief Number currently registered message callbacks.
   */

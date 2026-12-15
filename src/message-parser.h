@@ -59,15 +59,15 @@ public:
    * @return true if the callback was registered, false if the callback table
    * is full
    */
-  bool RegisterCallback(const Callback &callback) override;
+  bool RegisterCallback(const callbacks::Callback &callback) override;
 
   /**
    * @brief Register a callback function to be called when a message arrives
-   * @param callback the callback to register, built by MakeMessageCallback
+   * @param callback the callback to register, built by callbacks::MakeMessageCallback
    * @return true if the callback was registered, false if the message
    * callback table is full
    */
-  bool RegisterMessageCallback(const MessageCallback &callback)
+  bool RegisterMessageCallback(const callbacks::MessageCallback &callback)
   {
     return callbackDispatcher.RegisterMessageCallback(callback);
   }

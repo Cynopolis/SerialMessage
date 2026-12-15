@@ -11,6 +11,13 @@
 #include <span>
 
 /**
+ * @brief The callback and decoded-result types shared by the payload and
+ * dispatch layers.
+ */
+namespace callbacks
+{
+
+/**
  * @brief The decoded result of a payload: a view over the payload codec's
  * argument array produced by the most recent successful decode.
  *
@@ -86,3 +93,5 @@ MessageCallback MakeMessageCallback(int32_t messageId,
             handler(*static_cast<const MessageType *>(message));
           }};
 }
+
+} // namespace callbacks

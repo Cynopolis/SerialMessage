@@ -125,7 +125,7 @@ TEST_CASE("Length-prefixed protobuf frames dispatch end to end", "[protobuf][pip
 
   sensor::Reading received{};
   bool called = false;
-  REQUIRE(parser.RegisterMessageCallback(MakeMessageCallback<sensor::Reading>(
+  REQUIRE(parser.RegisterMessageCallback(callbacks::MakeMessageCallback<sensor::Reading>(
       0, [&received, &called](const sensor::Reading &message) {
         received = message;
         called = true;

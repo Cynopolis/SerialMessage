@@ -72,7 +72,7 @@ struct ParserFixture
   bool Capture(int32_t messageId)
   {
     return parser.RegisterCallback(
-        Callback{messageId, [this](const ArgsResult &result)
+        callbacks::Callback{messageId, [this](const callbacks::ArgsResult &result)
                    {
                      dispatchCount++;
                      lastCount = static_cast<uint32_t>(result.size());
@@ -113,10 +113,10 @@ struct CallbackRecorder
   static CallbackRecorder *active;
 
   /**
-   * @brief Callback handler that records the decoded result
+   * @brief callbacks::Callback handler that records the decoded result
    * @param result the decoded payload dispatched to the callback
    */
-  static void Handler(const ArgsResult &result)
+  static void Handler(const callbacks::ArgsResult &result)
   {
     CallbackRecorder *recorder = active;
     recorder->callCount++;
@@ -267,7 +267,7 @@ TEST_CASE("Matching callback fires with parsed args", "[callback]")
   CallbackRecorder::active = &recorder;
 
   DefaultParserFixture fixture;
-  fixture.parser.RegisterCallback(Callback{128, CallbackRecorder::Handler});
+  fixture.parser.RegisterCallback(callbacks::Callback{128, CallbackRecorder::Handler});
 
   fixture.source.Feed("!128,4096;");
   REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
@@ -285,7 +285,7 @@ TEST_CASE("Non-matching callback does not fire", "[callback]")
   CallbackRecorder::active = &recorder;
 
   DefaultParserFixture fixture;
-  fixture.parser.RegisterCallback(Callback{128, CallbackRecorder::Handler});
+  fixture.parser.RegisterCallback(callbacks::Callback{128, CallbackRecorder::Handler});
 
   fixture.source.Feed("!999,1;");
   REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
@@ -299,8 +299,8 @@ TEST_CASE("RegisterCallback fails when the callback table is full", "[callback]"
 {
   ParserFixture<64, 8, 1> fixture; // only room for one callback
 
-  REQUIRE(fixture.parser.RegisterCallback(Callback{1, CallbackRecorder::Handler}));
-  REQUIRE_FALSE(fixture.parser.RegisterCallback(Callback{2, CallbackRecorder::Handler}));
+  REQUIRE(fixture.parser.RegisterCallback(callbacks::Callback{1, CallbackRecorder::Handler}));
+  REQUIRE_FALSE(fixture.parser.RegisterCallback(callbacks::Callback{2, CallbackRecorder::Handler}));
 }
 
 TEST_CASE("Callbacks persist and fire on every matching message", "[callback]")
@@ -309,7 +309,7 @@ TEST_CASE("Callbacks persist and fire on every matching message", "[callback]")
   CallbackRecorder::active = &recorder;
 
   DefaultParserFixture fixture;
-  fixture.parser.RegisterCallback(Callback{7, CallbackRecorder::Handler});
+  fixture.parser.RegisterCallback(callbacks::Callback{7, CallbackRecorder::Handler});
 
   fixture.source.Feed("!7;");
   REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
@@ -329,7 +329,7 @@ TEST_CASE("Frame with too many args reports TOO_MANY_ARGS and is dropped", "[par
   CallbackRecorder::active = &recorder;
 
   ParserFixture<64, 2, 2> fixture; // capacity for two args
-  fixture.parser.RegisterCallback(Callback{5, CallbackRecorder::Handler});
+  fixture.parser.RegisterCallback(callbacks::Callback{5, CallbackRecorder::Handler});
 
   fixture.source.Feed("!5,1,2,3;");
   REQUIRE(fixture.parser.Update() == Messageable::ParseResult::TOO_MANY_ARGS); // dropped
@@ -352,8 +352,8 @@ TEST_CASE("A single Update drains every complete frame buffered in the source", 
   CallbackRecorder::active = &recorder;
 
   ParserFixture<64, 4, 2> fixture;
-  fixture.parser.RegisterCallback(Callback{1, CallbackRecorder::Handler});
-  fixture.parser.RegisterCallback(Callback{3, CallbackRecorder::Handler});
+  fixture.parser.RegisterCallback(callbacks::Callback{1, CallbackRecorder::Handler});
+  fixture.parser.RegisterCallback(callbacks::Callback{3, CallbackRecorder::Handler});
 
   // Two complete frames are already buffered when Update() is pumped once.
   fixture.source.Feed("!1,2;!3,4;");
@@ -470,7 +470,7 @@ TEST_CASE("Message frames route to typed handlers", "[parser][message]")
   SampleMessage received{};
   bool called = false;
 
-  REQUIRE(fixture.parser.RegisterMessageCallback(MakeMessageCallback<SampleMessage>(
+  REQUIRE(fixture.parser.RegisterMessageCallback(callbacks::MakeMessageCallback<SampleMessage>(
       0, [&received, &called](const SampleMessage &message) {
         received = message;
         called = true;
@@ -487,7 +487,7 @@ TEST_CASE("An undecodable frame reports PARSE_ERROR", "[parser][message]")
   MessageParserFixture fixture;
   bool called = false;
 
-  REQUIRE(fixture.parser.RegisterMessageCallback(MakeMessageCallback<SampleMessage>(
+  REQUIRE(fixture.parser.RegisterMessageCallback(callbacks::MakeMessageCallback<SampleMessage>(
       0, [&called](const SampleMessage &) { called = true; })));
 
   // An empty frame is a decode failure for message-style codecs.
@@ -501,7 +501,7 @@ TEST_CASE("An oversized frame reports FRAME_TOO_LARGE", "[parser][message]")
   MessageParserFixture fixture;
   bool called = false;
 
-  REQUIRE(fixture.parser.RegisterMessageCallback(MakeMessageCallback<SampleMessage>(
+  REQUIRE(fixture.parser.RegisterMessageCallback(callbacks::MakeMessageCallback<SampleMessage>(
       0, [&called](const SampleMessage &) { called = true; })));
 
   // The framing accepts the frame (capacity 16) but the codec's limit is 4.
@@ -517,8 +517,8 @@ TEST_CASE("A message pipeline ignores argument callbacks", "[parser][message]")
 
   // The dispatcher's argument table can hold registrations, but a
   // message-style codec never routes through it.
-  REQUIRE(fixture.parser.RegisterCallback(Callback{
-      7, [&argumentCalls](const ArgsResult &) { argumentCalls++; }}));
+  REQUIRE(fixture.parser.RegisterCallback(callbacks::Callback{
+      7, [&argumentCalls](const callbacks::ArgsResult &) { argumentCalls++; }}));
 
   fixture.source.Feed("!7;");
   REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);

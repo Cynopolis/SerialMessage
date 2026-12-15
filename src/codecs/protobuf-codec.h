@@ -5,7 +5,7 @@
  *
  * The message channel of FrameCodec in action: the decoded object is owned
  * by the codec and handed to dispatch type-erased, while handlers registered
- * through MakeMessageCallback receive it with its generated type.
+ * through callbacks::MakeMessageCallback receive it with its generated type.
  *
  * Requires the Embedded Proto library headers on the include path (enable
  * SERIALMESSAGE_BUILD_PROTOBUF_CODEC in a SerialMessage CMake build, or add

@@ -116,7 +116,7 @@ int main()
 
   // The callback is the only consumer of the decoded args: it receives the
   // payload by reference as the frame is dispatched.
-  parser.RegisterCallback({128, [](const ArgsResult &args) {
+  parser.RegisterCallback({128, [](const callbacks::ArgsResult &args) {
     std::printf("  -> handler for id 128 saw %zu args:", args.size());
     for (const int32_t arg : args)
     {
