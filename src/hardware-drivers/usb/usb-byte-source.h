@@ -14,7 +14,7 @@ public:
    * @brief Construct over a USBCDC transport
    * @param usbSerial the transport to read from
    */
-  UsbByteSource(USBCDC *usbSerial);
+  UsbByteSource(USBCDC &usbSerial);
 
   /**
    * @brief Begin the USB CDC transport (no baud rate: USB has none)
@@ -35,7 +35,7 @@ public:
 
 private:
   /** @brief The underlying transport. */
-  USBCDC *usbSerial;
+  USBCDC &usbSerial;
 };
 
 #ifndef USB_BYTE_SOURCE_H_

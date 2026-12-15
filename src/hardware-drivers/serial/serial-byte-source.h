@@ -14,14 +14,14 @@ public:
   /**
    * @brief Construct over a HardwareSerial transport
    * @param hardwareSerial the transport to read from
+   * @param baudRate the baud rate Init() will configure
    */
-  SerialByteSource(HardwareSerial *hardwareSerial);
+  SerialByteSource(HardwareSerial &hardwareSerial, uint32_t baudRate);
 
   /**
-   * @brief Begin the transport
-   * @param baudRate the baud rate to configure
+   * @brief Begin the transport at the configured baud rate
    */
-  void Init(uint32_t baudRate);
+  void Init();
 
   /**
    * @brief Check whether bytes are pending on the serial port
@@ -37,7 +37,10 @@ public:
 
 private:
   /** @brief The underlying transport. */
-  HardwareSerial *hardwareSerial;
+  HardwareSerial &hardwareSerial;
+
+  /** @brief The baud rate of the serial port. */
+  uint32_t baudRate;
 };
 
 #ifndef SERIAL_BYTE_SOURCE_H_

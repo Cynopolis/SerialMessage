@@ -18,11 +18,11 @@ A parser is composed at compile time from a byte source (the transport) and the 
 #include "message-parser.h"
 #include "serial-byte-source.h" // or your transport's adapter
 
-SerialByteSource serialSource(&Serial);
+SerialByteSource serialSource(Serial, 115200);
 MessageParser<100, 5, 2> parser(serialSource); // <FRAME_CAPACITY, MAX_ARGS, MAX_CALLBACKS>
 
 void setup() {
-  serialSource.Init(115200);
+  serialSource.Init();
 }
 
 void loop() {

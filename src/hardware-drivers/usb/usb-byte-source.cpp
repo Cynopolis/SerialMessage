@@ -7,21 +7,21 @@
  * @brief Construct over a USBCDC transport
  * @param usbSerial the transport to read from
  */
-UsbByteSource::UsbByteSource(USBCDC *usbSerial) : usbSerial(usbSerial) {}
+UsbByteSource::UsbByteSource(USBCDC &usbSerial) : usbSerial(usbSerial) {}
 
 /**
  * @brief Begin the USB CDC transport (no baud rate: USB has none)
  */
-void UsbByteSource::Init() { usbSerial->begin(); }
+void UsbByteSource::Init() { usbSerial.begin(); }
 
 /**
  * @brief Check whether bytes are pending on the USB link
  * @return true if at least one byte can be read
  */
-bool UsbByteSource::available() { return usbSerial->available(); }
+bool UsbByteSource::available() { return usbSerial.available(); }
 
 /**
  * @brief Read the next byte from the USB link
  * @return the next byte; only valid after available() returned true
  */
-char UsbByteSource::read() { return usbSerial->read(); }
+char UsbByteSource::read() { return usbSerial.read(); }

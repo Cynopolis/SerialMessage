@@ -3,19 +3,31 @@
 #include "bluetooth-byte-source.h"
 #endif // BLUETOOTH_BYTE_SOURCE_H_
 
+#include <cstring>
+
 /**
  * @brief Construct over a BluetoothSerial transport
  * @param bluetoothSerial the transport to read from
- */
-BluetoothByteSource::BluetoothByteSource(BluetoothSerial *bluetoothSerial)
-    : bluetoothSerial(bluetoothSerial) {}
-
-/**
- * @brief Begin the Bluetooth transport
  * @param bluetoothName the name to advertise the connection under
  */
-void BluetoothByteSource::Init(const char *bluetoothName) {
-  bluetoothSerial->begin(bluetoothName);
+BluetoothByteSource::BluetoothByteSource(BluetoothSerial &bluetoothSerial,
+                                         const char *bluetoothName)
+    : bluetoothSerial(bluetoothSerial) {
+  // Copy so the name outlives the caller's storage; anything longer than
+  // NAME_CAPACITY is truncated.
+  size_t nameLength = strlen(bluetoothName);
+  if (nameLength > NAME_CAPACITY - 1) {
+    nameLength = NAME_CAPACITY - 1;
+  }
+  memcpy(this->bluetoothName.data(), bluetoothName, nameLength);
+  this->bluetoothName[nameLength] = '\0';
+}
+
+/**
+ * @brief Begin the Bluetooth transport under the copied name
+ */
+void BluetoothByteSource::Init() {
+  bluetoothSerial.begin(bluetoothName.data());
 }
 
 /**
@@ -23,11 +35,11 @@ void BluetoothByteSource::Init(const char *bluetoothName) {
  * @return true if at least one byte can be read
  */
 bool BluetoothByteSource::available() {
-  return bluetoothSerial->available();
+  return bluetoothSerial.available();
 }
 
 /**
  * @brief Read the next byte from the Bluetooth link
  * @return the next byte; only valid after available() returned true
  */
-char BluetoothByteSource::read() { return bluetoothSerial->read(); }
+char BluetoothByteSource::read() { return bluetoothSerial.read(); }
