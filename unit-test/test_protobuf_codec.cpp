@@ -137,7 +137,7 @@ TEST_CASE("Length-prefixed protobuf frames dispatch end to end", "[protobuf][pip
   wire.insert(wire.end(), payload.begin(), payload.end());
 
   source.FeedBytes(wire);
-  REQUIRE(parser.Update() == ParseResult::OK);
+  REQUIRE(parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(called);
   REQUIRE(received.get_value() == 42);

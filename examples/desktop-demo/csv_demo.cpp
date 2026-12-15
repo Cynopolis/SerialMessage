@@ -119,10 +119,10 @@ int main()
 
   while (true)
   {
-    const ParseResult result = parser.Update();
+    const Messageable::ParseResult result = parser.Update();
     switch (result)
     {
-    case ParseResult::OK:
+    case Messageable::ParseResult::OK:
       std::printf("received %" PRIu32 " args: ", parser.GetPopulatedArgs());
       for (uint32_t i = 0; i < parser.GetPopulatedArgs(); i++)
       {
@@ -130,19 +130,19 @@ int main()
                     (i + 1 < parser.GetPopulatedArgs()) ? ", " : "\n");
       }
       break;
-    case ParseResult::EMPTY_PAYLOAD:
+    case Messageable::ParseResult::EMPTY_PAYLOAD:
       std::printf("empty frame (\"!;\")\n");
       break;
-    case ParseResult::TOO_MANY_ARGS:
+    case Messageable::ParseResult::TOO_MANY_ARGS:
       std::printf("frame dropped: more args than the codec holds\n");
       break;
-    case ParseResult::PARSE_ERROR:
+    case Messageable::ParseResult::PARSE_ERROR:
       std::printf("frame dropped: undecodable payload\n");
       break;
-    case ParseResult::FRAME_TOO_LARGE:
+    case Messageable::ParseResult::FRAME_TOO_LARGE:
       std::printf("frame dropped: larger than the codec's capacity\n");
       break;
-    case ParseResult::NO_DATA:
+    case Messageable::ParseResult::NO_DATA:
       if (source.EndOfFile())
       {
         return 0;

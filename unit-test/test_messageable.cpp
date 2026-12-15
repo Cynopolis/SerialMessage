@@ -34,7 +34,7 @@ public:
   /**
   * @brief Update the parser (always reports no data for this fake)
   */
-  ParseResult Update() override { return ParseResult::NO_DATA; }
+  Messageable::ParseResult Update() override { return Messageable::ParseResult::NO_DATA; }
   /**
    * @brief Return a view of the args array
    * @return a view over the single reported arg
@@ -101,8 +101,8 @@ TEST_CASE("Messageable works as a container type", "[messageable]")
   // Virtual dispatch through the base pointers.
   REQUIRE(parsers[0]->GetMaxArgs() == 8);
   REQUIRE(parsers[1]->GetMaxArgs() == 4);
-  REQUIRE(parsers[0]->Update() == ParseResult::NO_DATA);
-  REQUIRE(parsers[1]->Update() == ParseResult::NO_DATA);
+  REQUIRE(parsers[0]->Update() == Messageable::ParseResult::NO_DATA);
+  REQUIRE(parsers[1]->Update() == Messageable::ParseResult::NO_DATA);
 }
 
 TEST_CASE("Full parse and callback flow through a Messageable reference", "[messageable]")
@@ -126,7 +126,7 @@ TEST_CASE("Full parse and callback flow through a Messageable reference", "[mess
                                            }}));
 
   source.Feed("!128,4096;");
-  REQUIRE(parser.Update() == ParseResult::OK);
+  REQUIRE(parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(callbackFired);
   REQUIRE(seenFirstArg == 128);

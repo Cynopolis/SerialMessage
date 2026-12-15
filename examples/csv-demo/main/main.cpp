@@ -64,9 +64,9 @@ extern "C" void app_main(void)
   MessageParser parser(source, framing, codec, dispatcher);
 
   source.Feed("!128,4096,-1;");
-  ParseResult result = parser.Update();
+  Messageable::ParseResult result = parser.Update();
 
-  if (result == ParseResult::OK)
+  if (result == Messageable::ParseResult::OK)
   {
     std::printf("received %" PRIu32 " args: ", parser.GetPopulatedArgs());
     for (uint32_t i = 0; i < parser.GetPopulatedArgs(); i++)

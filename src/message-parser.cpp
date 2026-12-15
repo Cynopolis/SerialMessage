@@ -33,7 +33,7 @@ MessageParser::MessageParser(ByteSource &byteSource, Framing &framing, PayloadCo
  * frame it finds; the returned result describes the last frame decoded
  * @return what this pump produced
  */
-ParseResult MessageParser::Update()
+Messageable::ParseResult MessageParser::Update()
 {
   // Pump the byte source through the framing layer until it drains, decoding
   // and dispatching every complete frame found. A burst of back-to-back

@@ -1,7 +1,7 @@
 /**
  * @file test_message_parser.cpp
  * @brief Tests for the MessageParser facade: framing, parsing, and callback
- * dispatch through the public Update() -> ParseResult API.
+ * dispatch through the public Update() -> Messageable::ParseResult API.
  *
  * The parser is composed from its layers (framing, codec, dispatcher), so
  * each test builds a fixture holding the collaborator objects and the
@@ -82,7 +82,7 @@ TEST_CASE("Basic message parsing", "[parser]")
   DefaultParserFixture fixture;
 
   fixture.source.Feed("!128,4096,-1;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(fixture.parser.GetPopulatedArgs() == 3);
   REQUIRE(fixture.parser.GetMaxArgs() == 8);
@@ -96,7 +96,7 @@ TEST_CASE("Bytes before the start marker are ignored", "[parser]")
   DefaultParserFixture fixture;
 
   fixture.source.Feed("garbage!42,7;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(fixture.parser.GetPopulatedArgs() == 2);
   REQUIRE(fixture.parser.GetArgs()[0] == 42);
@@ -109,12 +109,12 @@ TEST_CASE("Incomplete message is not delivered until the end marker", "[parser]"
 
   // No end marker yet: nothing to deliver.
   fixture.source.Feed("!7,");
-  REQUIRE(fixture.parser.Update() == ParseResult::NO_DATA);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::NO_DATA);
 
   // Feed the rest later (e.g. bytes arriving across reads); the partial
   // payload is retained and the message completes.
   fixture.source.Feed("2;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
   REQUIRE(fixture.parser.GetPopulatedArgs() == 2);
   REQUIRE(fixture.parser.GetArgs()[0] == 7);
   REQUIRE(fixture.parser.GetArgs()[1] == 2);
@@ -124,7 +124,7 @@ TEST_CASE("Update with no incoming data reports NO_DATA", "[parser]")
 {
   DefaultParserFixture fixture;
 
-  REQUIRE(fixture.parser.Update() == ParseResult::NO_DATA);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::NO_DATA);
 }
 
 TEST_CASE("Two messages in one stream are delivered on separate updates", "[parser]")
@@ -132,12 +132,12 @@ TEST_CASE("Two messages in one stream are delivered on separate updates", "[pars
   DefaultParserFixture fixture;
 
   fixture.source.Feed("!1,2;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
   REQUIRE(fixture.parser.GetPopulatedArgs() == 2);
   REQUIRE(fixture.parser.GetArgs()[0] == 1);
 
   fixture.source.Feed("!3,4;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(fixture.parser.GetPopulatedArgs() == 2);
   REQUIRE(fixture.parser.GetArgs()[0] == 3);
@@ -149,7 +149,7 @@ TEST_CASE("Empty payload reports EMPTY_PAYLOAD with zero args", "[parser]")
   DefaultParserFixture fixture;
 
   fixture.source.Feed("!;");
-  REQUIRE(fixture.parser.Update() == ParseResult::EMPTY_PAYLOAD);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::EMPTY_PAYLOAD);
   REQUIRE(fixture.parser.GetPopulatedArgs() == 0);
 }
 
@@ -159,7 +159,7 @@ TEST_CASE("Consecutive commas are collapsed by strtok", "[parser]")
   DefaultParserFixture fixture;
 
   fixture.source.Feed("!,1,2;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(fixture.parser.GetPopulatedArgs() == 2);
   REQUIRE(fixture.parser.GetArgs()[0] == 1);
@@ -173,7 +173,7 @@ TEST_CASE("Payload exactly the size of the buffer is parsed intact", "[parser][b
   SmallParserFixture fixture;
 
   fixture.source.Feed("!1234567;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(fixture.parser.GetPopulatedArgs() == 1);
   REQUIRE(fixture.parser.GetArgs()[0] == 1234567);
@@ -187,10 +187,10 @@ TEST_CASE("Over-long payload is dropped without corrupting the stream", "[parser
   SmallParserFixture fixture; // 8-byte buffer
 
   fixture.source.Feed("!12345678901234,1;");
-  REQUIRE(fixture.parser.Update() == ParseResult::NO_DATA);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::NO_DATA);
 
   fixture.source.Feed("!42;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
   REQUIRE(fixture.parser.GetPopulatedArgs() == 1);
   REQUIRE(fixture.parser.GetArgs()[0] == 42);
 }
@@ -204,7 +204,7 @@ TEST_CASE("Matching callback fires with parsed args", "[callback]")
   fixture.parser.RegisterCallback(Callback{128, CallbackRecorder::Handler});
 
   fixture.source.Feed("!128,4096;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(recorder.callCount == 1);
   REQUIRE(recorder.lastCount == 2);
@@ -222,7 +222,7 @@ TEST_CASE("Non-matching callback does not fire", "[callback]")
   fixture.parser.RegisterCallback(Callback{128, CallbackRecorder::Handler});
 
   fixture.source.Feed("!999,1;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(recorder.callCount == 0);
 
@@ -246,10 +246,10 @@ TEST_CASE("Callbacks persist and fire on every matching message", "[callback]")
   fixture.parser.RegisterCallback(Callback{7, CallbackRecorder::Handler});
 
   fixture.source.Feed("!7;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
 
   fixture.source.Feed("!7;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(recorder.callCount == 2);
 
@@ -266,12 +266,12 @@ TEST_CASE("Frame with too many args reports TOO_MANY_ARGS and is dropped", "[par
   fixture.parser.RegisterCallback(Callback{5, CallbackRecorder::Handler});
 
   fixture.source.Feed("!5,1,2,3;");
-  REQUIRE(fixture.parser.Update() == ParseResult::TOO_MANY_ARGS); // dropped
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::TOO_MANY_ARGS); // dropped
   REQUIRE(recorder.callCount == 0);
 
   // A subsequent valid frame still parses and dispatches normally.
   fixture.source.Feed("!5,1;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
   REQUIRE(fixture.parser.GetPopulatedArgs() == 2);
   REQUIRE(recorder.callCount == 1);
 
@@ -291,7 +291,7 @@ TEST_CASE("A single Update drains every complete frame buffered in the source", 
 
   // Two complete frames are already buffered when Update() is pumped once.
   fixture.source.Feed("!1,2;!3,4;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(recorder.callCount == 2);
   REQUIRE(recorder.lastFirstArg == 3); // the second frame was the last decoded
@@ -397,7 +397,7 @@ TEST_CASE("Message frames route to typed handlers", "[parser][message]")
       })));
 
   fixture.source.Feed("!7;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
   REQUIRE(called);
   REQUIRE(received.value == 7);
 }
@@ -412,7 +412,7 @@ TEST_CASE("An undecodable frame reports PARSE_ERROR", "[parser][message]")
 
   // An empty frame is a decode failure for message-style codecs.
   fixture.source.Feed("!;");
-  REQUIRE(fixture.parser.Update() == ParseResult::PARSE_ERROR);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::PARSE_ERROR);
   REQUIRE_FALSE(called);
 }
 
@@ -426,7 +426,7 @@ TEST_CASE("An oversized frame reports FRAME_TOO_LARGE", "[parser][message]")
 
   // The framing accepts the frame (capacity 16) but the codec's limit is 4.
   fixture.source.Feed("!12345;");
-  REQUIRE(fixture.parser.Update() == ParseResult::FRAME_TOO_LARGE);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::FRAME_TOO_LARGE);
   REQUIRE_FALSE(called);
 }
 
@@ -435,7 +435,7 @@ TEST_CASE("The args accessors report empty on a message pipeline", "[parser][mes
   MessageParserFixture fixture;
 
   fixture.source.Feed("!7;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
 
   REQUIRE(fixture.parser.GetArgs().empty());
   REQUIRE(fixture.parser.GetMaxArgs() == 0);
@@ -453,6 +453,6 @@ TEST_CASE("A message pipeline ignores argument callbacks", "[parser][message]")
       7, [&argumentCalls](const ArgsResult &) { argumentCalls++; }}));
 
   fixture.source.Feed("!7;");
-  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(fixture.parser.Update() == Messageable::ParseResult::OK);
   REQUIRE(argumentCalls == 0);
 }

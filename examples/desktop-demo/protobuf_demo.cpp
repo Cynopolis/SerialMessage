@@ -111,9 +111,9 @@ int main()
       }));
 
   source.Feed(wire.data(), wireLength);
-  const ParseResult result = parser.Update();
+  const Messageable::ParseResult result = parser.Update();
 
-  if (result != ParseResult::OK)
+  if (result != Messageable::ParseResult::OK)
   {
     std::printf("pipeline failed to decode the frame\n");
     return 1;
