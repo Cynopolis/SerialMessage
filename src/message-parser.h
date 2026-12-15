@@ -4,9 +4,11 @@
  * layers over a ByteSource and implements Messageable.
  *
  * The parser is composed at construction: the caller owns a
- * ByteSource, a Framing, a PayloadCodec, and a
+ * ByteSource, a Framing, a payload codec, and a
  * Dispatcher, and passes them in by reference. The parser only knows
- * these interfaces, never a concrete composition.
+ * these interfaces, never a concrete composition. A PayloadCodec routes
+ * decoded frames to the dispatcher's argument channel; any other
+ * FrameCodec routes to the message channel.
  */
 #pragma once
 
@@ -30,8 +32,18 @@ public:
    * @brief Construct a parser composed from its layers
    * @param byteSource the transport to pump
    * @param framing the framing layer turning the byte stream into frames
+   * @param codec the payload codec decoding frames into messages
+   * @param callbackDispatcher the dispatch table receiving decoded results
+   */
+  MessageParser(ByteSource &byteSource, Framing &framing, FrameCodec &codec,
+                Dispatcher &callbackDispatcher);
+
+  /**
+   * @brief Construct an argument-routing parser composed from its layers
+   * @param byteSource the transport to pump
+   * @param framing the framing layer turning the byte stream into frames
    * @param codec the payload codec decoding frames into arguments
-   * @param dispatcher the dispatch table receiving decoded results
+   * @param callbackDispatcher the dispatch table receiving decoded results
    */
   MessageParser(ByteSource &byteSource, Framing &framing, PayloadCodec &codec,
                 Dispatcher &callbackDispatcher);
@@ -53,20 +65,22 @@ public:
 
   /**
    * @brief Return a view of the args of the most recent frame
-   * @return a view over the args array
+   * @return a view over the args array (empty when the codec decodes
+   * messages instead of arguments)
    */
   std::span<const int32_t> GetArgs() override;
 
   /**
    * @brief Returns the capacity of the args array
    * @return the maximum number of args the codec can hold
+   * (0 when the codec decodes messages instead of arguments)
    */
   uint32_t GetMaxArgs() override;
 
   /**
    * @brief Returns the number of args populated by the most recent frame
    * @return the number of args that have been populated for the current
-   * message
+   * message (0 when the codec decodes messages instead of arguments)
    */
   uint32_t GetPopulatedArgs() override;
 
@@ -78,6 +92,17 @@ public:
    */
   bool RegisterCallback(const Callback &callback) override;
 
+  /**
+   * @brief Register a callback function to be called when a message arrives
+   * @param callback the callback to register, built by MakeMessageCallback
+   * @return true if the callback was registered, false if the message
+   * callback table is full
+   */
+  bool RegisterMessageCallback(const MessageCallback &callback)
+  {
+    return callbackDispatcher.RegisterMessageCallback(callback);
+  }
+
 private:
   /**
   * @brief The transport being pumped; never null, never reassigned.
@@ -88,9 +113,14 @@ private:
   */
   Framing &framing;
   /**
-  * @brief Payload codec decoding frames into arguments.
+  * @brief Payload layer decoding frames; never null, never reassigned.
   */
-  PayloadCodec &codec;
+  FrameCodec &codec;
+  /**
+  * @brief The codec as an argument codec, when it is one; nullptr for
+  * message-style codecs, whose payloads never populate an args array.
+  */
+  PayloadCodec *argsCodec;
   /**
   * @brief Dispatch layer routing decoded results to handlers.
   */

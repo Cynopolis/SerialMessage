@@ -298,3 +298,161 @@ TEST_CASE("A single Update drains every complete frame buffered in the source", 
 
   CallbackRecorder::active = nullptr;
 }
+// ---------------------------------------------------------------------------
+// Message-channel routing (FrameCodec payloads dispatched by type tag)
+// ---------------------------------------------------------------------------
+
+namespace
+{
+/**
+ * @brief A minimal message-style payload for parser-level tests.
+ */
+struct SampleMessage
+{
+  /**
+   * @brief The decoded value; the first frame byte in the test codec.
+   */
+  int32_t value;
+};
+
+/**
+ * @brief A message-style codec: the frame's first ASCII digit becomes the
+ * value.
+ */
+class SampleMessageCodec : public FrameCodec
+{
+public:
+  /**
+   * @brief Decode a frame into the sample message
+   * @param frame frame contents (without the framing markers)
+   * @param length number of bytes in the frame
+   * @return the DecodeStatus describing the outcome
+   */
+  DecodeStatus Decode(const uint8_t *frame, uint32_t length) override
+  {
+    if (length > MAX_FRAME_LENGTH)
+    {
+      return DecodeStatus::FRAME_TOO_LARGE;
+    }
+    if (length == 0)
+    {
+      return DecodeStatus::PARSE_ERROR;
+    }
+    message.value = static_cast<int32_t>(frame[0] - '0');
+    return DecodeStatus::OK;
+  }
+
+  /**
+   * @brief Message routing uses type tags, not IDs
+   * @return 0
+   */
+  int32_t MessageId() const override { return 0; }
+
+  /**
+   * @brief Identify the decoded message type
+   * @return the SampleMessage type tag
+   */
+  const void *MessageType() const override { return MessageTypeTag<SampleMessage>::Value(); }
+
+  /**
+   * @brief Access the decoded message, type-erased
+   * @return a pointer to the sample message
+   */
+  const void *Message() const override { return &message; }
+
+private:
+  /**
+  * @brief Largest frame this codec accepts.
+  */
+  static constexpr uint32_t MAX_FRAME_LENGTH{4};
+  /**
+  * @brief The message decoded by the most recent successful Decode().
+  */
+  SampleMessage message{};
+};
+} // namespace
+
+/**
+ * @brief A message-pipeline parser: text framing over a message-style codec.
+ */
+struct MessageParserFixture
+{
+  LoopbackByteSource source;
+  FrameDecoder<16> framing;
+  SampleMessageCodec codec;
+  CallbackDispatcher<1, 2> dispatcher;
+  MessageParser parser{source, framing, codec, dispatcher};
+};
+
+TEST_CASE("Message frames route to typed handlers", "[parser][message]")
+{
+  MessageParserFixture fixture;
+  SampleMessage received{};
+  bool called = false;
+
+  REQUIRE(fixture.parser.RegisterMessageCallback(MakeMessageCallback<SampleMessage>(
+      0, [&received, &called](const SampleMessage &message) {
+        received = message;
+        called = true;
+      })));
+
+  fixture.source.Feed("!7;");
+  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(called);
+  REQUIRE(received.value == 7);
+}
+
+TEST_CASE("An undecodable frame reports PARSE_ERROR", "[parser][message]")
+{
+  MessageParserFixture fixture;
+  bool called = false;
+
+  REQUIRE(fixture.parser.RegisterMessageCallback(MakeMessageCallback<SampleMessage>(
+      0, [&called](const SampleMessage &) { called = true; })));
+
+  // An empty frame is a decode failure for message-style codecs.
+  fixture.source.Feed("!;");
+  REQUIRE(fixture.parser.Update() == ParseResult::PARSE_ERROR);
+  REQUIRE_FALSE(called);
+}
+
+TEST_CASE("An oversized frame reports FRAME_TOO_LARGE", "[parser][message]")
+{
+  MessageParserFixture fixture;
+  bool called = false;
+
+  REQUIRE(fixture.parser.RegisterMessageCallback(MakeMessageCallback<SampleMessage>(
+      0, [&called](const SampleMessage &) { called = true; })));
+
+  // The framing accepts the frame (capacity 16) but the codec's limit is 4.
+  fixture.source.Feed("!12345;");
+  REQUIRE(fixture.parser.Update() == ParseResult::FRAME_TOO_LARGE);
+  REQUIRE_FALSE(called);
+}
+
+TEST_CASE("The args accessors report empty on a message pipeline", "[parser][message]")
+{
+  MessageParserFixture fixture;
+
+  fixture.source.Feed("!7;");
+  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+
+  REQUIRE(fixture.parser.GetArgs().empty());
+  REQUIRE(fixture.parser.GetMaxArgs() == 0);
+  REQUIRE(fixture.parser.GetPopulatedArgs() == 0);
+}
+
+TEST_CASE("A message pipeline ignores argument callbacks", "[parser][message]")
+{
+  MessageParserFixture fixture;
+  int argumentCalls = 0;
+
+  // The dispatcher's argument table can hold registrations, but a
+  // message-style codec never routes through it.
+  REQUIRE(fixture.parser.RegisterCallback(Callback{
+      7, [&argumentCalls](const ArgsResult &) { argumentCalls++; }}));
+
+  fixture.source.Feed("!7;");
+  REQUIRE(fixture.parser.Update() == ParseResult::OK);
+  REQUIRE(argumentCalls == 0);
+}
