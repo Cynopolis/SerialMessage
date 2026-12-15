@@ -2,16 +2,16 @@
  * @file test_message_channel.cpp
  * @brief Tests for the type-tagged message dispatch channel: the
  * MessageTypeTag trait, the callbacks::MakeMessageCallback factory, and the
- * CallbackDispatcher message table.
+ * SizedCallbackDispatcher message table.
  */
 #include <catch2/catch_test_macros.hpp>
 
-#include "callbacks/callback-dispatcher.h"
+#include "callbacks/sized-callback-dispatcher.h"
 #include "codecs/message-type-tag.h"
 
 #include <cstdint>
 
-using MessageDispatcher = CallbackDispatcher<1, 4>;
+using MessageDispatcher = SizedCallbackDispatcher<1, 4>;
 
 namespace
 {
@@ -107,7 +107,7 @@ TEST_CASE("Only matching handlers run among several registrations", "[message-ch
 
 TEST_CASE("Message registration fails once the table is full", "[message-channel]")
 {
-  CallbackDispatcher<1, 1> dispatcher;
+  SizedCallbackDispatcher<1, 1> dispatcher;
 
   REQUIRE(dispatcher.RegisterMessageCallback(callbacks::MakeMessageCallback<Temperature>(
       1, [](const Temperature &) {})));

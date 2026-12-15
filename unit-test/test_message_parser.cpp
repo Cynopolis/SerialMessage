@@ -10,7 +10,7 @@
  */
 #include <catch2/catch_test_macros.hpp>
 
-#include "callbacks/callback-dispatcher.h"
+#include "callbacks/sized-callback-dispatcher.h"
 #include "codecs/csv-codec.h"
 #include "framing/frame-decoder.h"
 #include "loopback_byte_source.h"
@@ -46,7 +46,7 @@ struct ParserFixture
   /**
   * @brief The dispatch table receiving decoded results.
   */
-  CallbackDispatcher<MAX_CALLBACKS> dispatcher;
+  SizedCallbackDispatcher<MAX_CALLBACKS> dispatcher;
   /**
   * @brief The parser under test, composed from the layers above.
   */
@@ -457,7 +457,7 @@ struct MessageParserFixture
   /**
   * @brief The dispatch table receiving decoded results.
   */
-  CallbackDispatcher<1, 2> dispatcher;
+  SizedCallbackDispatcher<1, 2> dispatcher;
   /**
   * @brief The parser under test, composed from the layers above.
   */
@@ -659,7 +659,7 @@ TEST_CASE("Update() spinning on an endless source is detected and fails the test
   EndlessByteSource source{"!1,2;"};
   FrameDecoder<64> framing;
   CsvCodec<8, 64> codec;
-  CallbackDispatcher<1> dispatcher;
+  SizedCallbackDispatcher<1> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 
   bool loopDetected = false;
@@ -686,7 +686,7 @@ TEST_CASE(
   EndlessByteSource source{"x"};
   FrameDecoder<64> framing;
   CsvCodec<8, 64> codec;
-  CallbackDispatcher<1> dispatcher;
+  SizedCallbackDispatcher<1> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 
   bool loopDetected = false;
@@ -711,7 +711,7 @@ TEST_CASE("Update() spinning on framing that never releases is detected and fail
   LoopbackByteSource source; // finite; the spin can only come from the framing
   NeverReleasingFraming framing;
   CsvCodec<8, 64> codec;
-  CallbackDispatcher<1> dispatcher;
+  SizedCallbackDispatcher<1> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 
   bool loopDetected = false;

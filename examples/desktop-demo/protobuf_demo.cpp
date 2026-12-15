@@ -12,7 +12,7 @@
 #include <cstring>
 
 #include "byte-source.h"
-#include "callbacks/callback-dispatcher.h"
+#include "callbacks/sized-callback-dispatcher.h"
 #include "codecs/protobuf-codec.h"
 #include "framing/length-prefix-frame-decoder.h"
 #include "message-parser.h"
@@ -101,7 +101,7 @@ int main()
   LoopbackByteSource source;
   LengthPrefixedFraming<128> framing;
   ProtobufCodec<sensor::Reading, 127> codec;
-  CallbackDispatcher<1, 2> dispatcher; // 1 args slot, 2 message handlers
+  SizedCallbackDispatcher<1, 2> dispatcher; // 1 args slot, 2 message handlers
   MessageParser parser(source, framing, codec, dispatcher);
 
   parser.RegisterMessageCallback(callbacks::MakeMessageCallback<sensor::Reading>(

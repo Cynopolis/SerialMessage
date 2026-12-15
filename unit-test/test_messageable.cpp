@@ -13,7 +13,7 @@
 
 #include <type_traits>
 
-#include "callbacks/callback-dispatcher.h"
+#include "callbacks/sized-callback-dispatcher.h"
 #include "codecs/csv-codec.h"
 #include "framing/frame-decoder.h"
 #include "loopback_byte_source.h"
@@ -61,7 +61,7 @@ TEST_CASE("Messageable works as a container type", "[messageable]")
   LoopbackByteSource source;
   FrameDecoder<64> framing;
   CsvCodec<8, 64> codec;
-  CallbackDispatcher<2> dispatcher;
+  SizedCallbackDispatcher<2> dispatcher;
   MessageParser composed(source, framing, codec, dispatcher);
   HandwrittenMessageable handwritten;
 
@@ -88,7 +88,7 @@ TEST_CASE("Full parse and callback flow through a Messageable reference", "[mess
   LoopbackByteSource source;
   FrameDecoder<64> framing;
   CsvCodec<8, 64> codec;
-  CallbackDispatcher<2> dispatcher;
+  SizedCallbackDispatcher<2> dispatcher;
   MessageParser implementation(source, framing, codec, dispatcher);
   Messageable &parser = implementation;
 

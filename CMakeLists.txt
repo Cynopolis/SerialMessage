@@ -133,7 +133,8 @@ else()
     endif()
     install(FILES
         src/callbacks/message-callback.h
-        src/callbacks/callback-dispatcher.h
+        src/callbacks/dispatcher.h
+        src/callbacks/sized-callback-dispatcher.h
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/callbacks
     )
 

@@ -15,7 +15,7 @@
  */
 #include <catch2/catch_test_macros.hpp>
 
-#include "callbacks/callback-dispatcher.h"
+#include "callbacks/sized-callback-dispatcher.h"
 #include "codecs/protobuf-codec.h"
 #include "framing/length-prefix-frame-decoder.h"
 #include "loopback_byte_source.h"
@@ -120,7 +120,7 @@ TEST_CASE("Length-prefixed protobuf frames dispatch end to end", "[protobuf][pip
   LoopbackByteSource source;
   LengthPrefixedFraming<128> framing;
   SensorReadingCodec codec;
-  CallbackDispatcher<1, 2> dispatcher;
+  SizedCallbackDispatcher<1, 2> dispatcher;
   MessageParser parser{source, framing, codec, dispatcher};
 
   sensor::Reading received{};

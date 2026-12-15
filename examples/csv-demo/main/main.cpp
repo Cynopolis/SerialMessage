@@ -12,7 +12,7 @@
 #include <cstdio>
 
 #include "byte-source.h"
-#include "callbacks/callback-dispatcher.h"
+#include "callbacks/sized-callback-dispatcher.h"
 #include "codecs/csv-codec.h"
 #include "framing/frame-decoder.h"
 #include "message-parser.h"
@@ -64,7 +64,7 @@ extern "C" void app_main(void)
   LoopbackByteSource source;
   FrameDecoder<64> framing;
   CsvCodec<8, 64> codec;
-  CallbackDispatcher<1> dispatcher;
+  SizedCallbackDispatcher<1> dispatcher;
   MessageParser parser(source, framing, codec, dispatcher);
 
   // The callback is the only consumer of the decoded args: it receives the

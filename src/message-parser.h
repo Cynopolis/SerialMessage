@@ -6,7 +6,7 @@
 #pragma once
 
 #include "byte-source.h"
-#include "callbacks/callback-dispatcher.h"
+#include "callbacks/dispatcher.h"
 #include "codecs/payload-codec.h"
 #include "framing/framing.h"
 #include "messageable.h"

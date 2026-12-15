@@ -1,13 +1,13 @@
 /**
  * @file test_callback_dispatcher.cpp
- * @brief Direct tests for the CallbackDispatcher layer.
+ * @brief Direct tests for the SizedCallbackDispatcher layer.
  */
 #include <catch2/catch_test_macros.hpp>
 
-#include "callbacks/callback-dispatcher.h"
+#include "callbacks/sized-callback-dispatcher.h"
 
-using SingleDispatcher = CallbackDispatcher<1>;
-using SmallDispatcher = CallbackDispatcher<2>;
+using SingleDispatcher = SizedCallbackDispatcher<1>;
+using SmallDispatcher = SizedCallbackDispatcher<2>;
 
 TEST_CASE("Dispatch invokes the handler registered for the message ID", "[dispatcher]")
 {
@@ -44,7 +44,7 @@ TEST_CASE("Non-matching message IDs are not dispatched", "[dispatcher]")
 
 TEST_CASE("Every handler for a matching ID fires", "[dispatcher]")
 {
-  CallbackDispatcher<4> dispatcher;
+  SizedCallbackDispatcher<4> dispatcher;
   int firstHandlerCalls = 0;
   int secondHandlerCalls = 0;
 

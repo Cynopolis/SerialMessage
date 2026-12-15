@@ -19,12 +19,12 @@ All messages must also begin with an `!` and end with an `;`.
 #include "message-parser.h"
 #include "codecs/csv-codec.h"
 #include "framing/frame-decoder.h"
-#include "callbacks/callback-dispatcher.h"
+#include "callbacks/sized-callback-dispatcher.h"
 
 SerialByteSource serialSource(Serial, 115200);
 FrameDecoder<128> framing;                 // splits "!id,args...;", 128-byte buffer
 CsvCodec<8, 64> codec;                // up to 8 int32 args per frame
-CallbackDispatcher<4> dispatcher;          // 4 handlers, matched by message ID
+SizedCallbackDispatcher<4> dispatcher;          // 4 handlers, matched by message ID
 MessageParser parser(serialSource, framing, codec, dispatcher);
 
 parser.RegisterCallback({128, [](const callbacks::ArgsResult &args) {
@@ -40,12 +40,12 @@ For structured or binary payloads there is a second dispatch channel, keyed by m
 #include "message-parser.h"
 #include "codecs/protobuf-codec.h"
 #include "framing/length-prefix-frame-decoder.h"
-#include "callbacks/callback-dispatcher.h"
+#include "callbacks/sized-callback-dispatcher.h"
 
 SerialByteSource serialSource(Serial, 115200);
 LengthPrefixedFraming<128> framing;          // [length][payload], 128-byte buffer
 ProtobufCodec<sensor::Reading, 127> codec;   // generated Embedded Proto message
-CallbackDispatcher<1, 4> dispatcher;         // 1 args slot, 4 message handlers
+SizedCallbackDispatcher<1, 4> dispatcher;         // 1 args slot, 4 message handlers
 MessageParser parser(serialSource, framing, codec, dispatcher);
 
 parser.RegisterMessageCallback(callbacks::MakeMessageCallback<sensor::Reading>(
