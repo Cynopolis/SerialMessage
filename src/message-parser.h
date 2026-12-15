@@ -47,8 +47,9 @@ public:
   MessageParser &operator=(MessageParser &&) = delete;
 
   /**
-   * @brief Pump the byte source, decoding and dispatching every complete
-   * frame it finds; the returned result describes the last frame decoded
+   * @brief Pump the byte source, decoding and dispatching the complete
+   * frames it finds, up to a bounded budget per pump; the returned result
+   * describes the last frame decoded
    * @return what this pump produced
    */
   ParseResult Update() override;
@@ -95,8 +96,24 @@ public:
 
 private:
   /**
+   * @brief Maximum number of frames one Update() pump decodes and
+   * dispatches. Frames beyond the budget are not lost: the remaining
+   * bytes stay in the source (and the partial frame in the framing layer)
+   * for the next Update().
+   */
+  static constexpr uint32_t MAX_FRAMES_PER_UPDATE{256};
+
+  /**
+   * @brief Maximum number of bytes one pump reads from the transport.
+   * Nothing is lost at the cap: mid-frame bytes stay in the framing layer,
+   * and bytes the framing discards were never payload. A source that keeps
+   * data available but never completes a frame cannot spin the pump.
+   */
+  static constexpr uint32_t MAX_BYTES_PER_PUMP{1024};
+
+  /**
    * @brief Pump the transport into the framing layer until a full frame
-   * arrives or the source drains
+   * arrives, the source drains, or the pump's byte budget runs out
    * @return true if a full frame is ready to decode
    */
   bool pumpSourceIntoFraming();

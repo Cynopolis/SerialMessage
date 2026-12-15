@@ -16,28 +16,31 @@ MessageParser::MessageParser(ByteSource &byteSource, Framing &framing, PayloadCo
 
 Messageable::ParseResult MessageParser::Update()
 {
-  // Decode and dispatch every complete frame found in one pump: a burst of
-  // back-to-back frames buffered in the transport is delivered together, and
-  // the returned result describes the last frame decoded (GetArgs() reflects
-  // that same frame). Bytes after the last complete frame stay in the source
-  // for the next Update().
+  // Loop through any available data and parse them into usable messages. We set a limit on the
+  // maximum number of frames that can be decoded in one update call to prevent the watchdog timer
+  // from crashing the device.
   ParseResult outcome = ParseResult::NO_DATA;
-  while (pumpSourceIntoFraming())
+  uint32_t framesDecoded = 0;
+  while (framesDecoded < MAX_FRAMES_PER_UPDATE && pumpSourceIntoFraming())
   {
     outcome = decodeFrame();
     if (outcome == ParseResult::OK)
     {
       outcome = dispatchDecodedFrame();
     }
+    framesDecoded++;
   }
   return outcome;
 }
 
 bool MessageParser::pumpSourceIntoFraming()
 {
-  while (!framing.FrameReady() && byteSource.available())
+  // Pump bytes into a frame until the frame ends or we hit our byte limit for this tick.
+  uint32_t bytesPumped = 0;
+  while (!framing.FrameReady() && bytesPumped < MAX_BYTES_PER_PUMP && byteSource.available())
   {
     framing.ProcessByte(byteSource.read());
+    bytesPumped++;
   }
   return framing.FrameReady();
 }
@@ -81,10 +84,7 @@ std::span<const int32_t> MessageParser::GetArgs()
   return argsCodec != nullptr ? argsCodec->Args() : std::span<const int32_t>{};
 }
 
-uint32_t MessageParser::GetMaxArgs()
-{
-  return argsCodec != nullptr ? argsCodec->MaxArgs() : 0;
-}
+uint32_t MessageParser::GetMaxArgs() { return argsCodec != nullptr ? argsCodec->MaxArgs() : 0; }
 
 uint32_t MessageParser::GetPopulatedArgs()
 {

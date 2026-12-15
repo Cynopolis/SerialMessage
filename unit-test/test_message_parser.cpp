@@ -517,13 +517,20 @@ struct LoopTripwire : std::exception
 };
 
 /**
- * @brief A ByteSource that never runs dry: it serves one complete text
- * frame in an endless cycle. Update() that keeps pulling bytes past the
+ * @brief A ByteSource that never runs dry: it serves one byte sequence in
+ * an endless cycle — either a stream of complete frames or a stream that
+ * never completes a frame. Update() that keeps pulling bytes past the
  * ceiling instead of terminating is caught by the tripwire.
  */
 class EndlessByteSource : public ByteSource
 {
 public:
+  /**
+   * @brief Construct over the bytes to serve in an endless cycle
+   * @param text the byte sequence to serve forever
+   */
+  explicit EndlessByteSource(std::string_view text) : text(text) {}
+
   /**
    * @brief Always report a byte pending
    * @return true always: this source never runs dry
@@ -550,9 +557,9 @@ private:
    */
   static constexpr uint32_t CALL_CEILING{100000};
   /**
-   * @brief One complete text frame, served over and over.
+   * @brief The byte sequence served over and over.
    */
-  std::string_view text{"!1,2;"};
+  std::string_view text;
   /**
    * @brief Bytes served so far.
    */
@@ -622,7 +629,7 @@ private:
 TEST_CASE("Update() spinning on an endless source is detected and fails the test",
           "[parser][liveness]")
 {
-  EndlessByteSource source;
+  EndlessByteSource source{"!1,2;"};
   FrameDecoder<64> framing;
   TextArgsCodec<8, 64> codec;
   CallbackDispatcher<1> dispatcher;
@@ -640,6 +647,34 @@ TEST_CASE("Update() spinning on an endless source is detected and fails the test
 
   // A source that never runs dry must not keep Update() pumping: the
   // tripwire fires only when the pump/decode loop spun past the ceiling.
+  REQUIRE_FALSE(loopDetected);
+}
+
+TEST_CASE(
+    "Update() spinning on an endless source that never completes a frame is detected and fails the test",
+    "[parser][liveness]")
+{
+  // Marker-less garbage: available() never stops, but no sequence of bytes
+  // ever completes a frame, so the pump itself would spin.
+  EndlessByteSource source{"x"};
+  FrameDecoder<64> framing;
+  TextArgsCodec<8, 64> codec;
+  CallbackDispatcher<1> dispatcher;
+  MessageParser parser(source, framing, codec, dispatcher);
+
+  bool loopDetected = false;
+  try
+  {
+    parser.Update();
+  }
+  catch (const LoopTripwire &)
+  {
+    loopDetected = true;
+  }
+
+  // A source that never completes a frame must not keep the pump draining
+  // it: the tripwire fires only when pumpSourceIntoFraming() spun past the
+  // ceiling.
   REQUIRE_FALSE(loopDetected);
 }
 
