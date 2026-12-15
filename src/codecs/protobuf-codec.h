@@ -80,10 +80,7 @@ public:
    * @brief Identify the decoded message type
    * @return the MessageType tag of the generated message type
    */
-  const void *MessageType() const override
-  {
-    return MessageTypeTag<DecodedMessageType>::Value();
-  }
+  const void *MessageType() const override { return MessageTypeTag<DecodedMessageType>::Value(); }
 
   /**
    * @brief Access the decoded message, type-erased
@@ -93,7 +90,7 @@ public:
 
 private:
   /**
-  * @brief The message populated by the most recent successful Decode().
-  */
+   * @brief The message populated by the most recent successful Decode().
+   */
   DecodedMessageType message;
 };

@@ -9,3 +9,9 @@ CompileFlags:
     # The library requires C++20 (std::span); keep the no-database fallback
     # heuristic from parsing headers as pre-C++20.
     - -std=c++20
+    # Embedded Proto lives in the build's FetchContent tree, and every
+    # compile command (and the commands clangd infers for headers that are
+    # not in the database) runs with build/ as the working directory, so
+    # this relative path resolves <EmbeddedProto/...> in protobuf-codec.h
+    # regardless of which translation unit's command clangd picks.
+    - -I_deps/embeddedproto-src-src/src
