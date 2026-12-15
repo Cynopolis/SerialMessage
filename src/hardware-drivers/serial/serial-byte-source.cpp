@@ -1,7 +1,4 @@
-#ifndef SERIAL_BYTE_SOURCE_H_
-#define SERIAL_BYTE_SOURCE_H_
 #include "serial-byte-source.h"
-#endif // SERIAL_BYTE_SOURCE_H_
 
 SerialByteSource::SerialByteSource(HardwareSerial &hardwareSerial,
                                    uint32_t baudRate)

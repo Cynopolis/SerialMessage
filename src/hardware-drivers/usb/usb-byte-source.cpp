@@ -1,7 +1,4 @@
-#ifndef USB_BYTE_SOURCE_H_
-#define USB_BYTE_SOURCE_H_
 #include "usb-byte-source.h"
-#endif // USB_BYTE_SOURCE_H_
 
 UsbByteSource::UsbByteSource(USBCDC &usbSerial) : usbSerial(usbSerial) {}
 

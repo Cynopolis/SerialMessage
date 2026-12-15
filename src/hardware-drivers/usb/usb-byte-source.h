@@ -39,8 +39,3 @@ private:
   */
   USBCDC &usbSerial;
 };
-
-#ifndef USB_BYTE_SOURCE_H_
-#define USB_BYTE_SOURCE_H_
-#include "usb-byte-source.cpp"
-#endif // USB_BYTE_SOURCE_H_

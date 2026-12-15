@@ -1,7 +1,4 @@
-#ifndef BLUETOOTH_BYTE_SOURCE_H_
-#define BLUETOOTH_BYTE_SOURCE_H_
 #include "bluetooth-byte-source.h"
-#endif // BLUETOOTH_BYTE_SOURCE_H_
 
 #include <cstring>
 
